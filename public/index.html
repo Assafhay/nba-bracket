@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>NBA Playoffs 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0a0a12;--card:#151525;--card-hover:#1c1c32;
+  --border:#2a2a40;--text:#eeeef4;--dim:#7878a0;
+  --accent:#f97316;--accent-glow:rgba(249,115,22,.25);
+  --west:#3b82f6;--east:#ef4444;--gold:#fbbf24;--green:#22c55e;
+}
+html,body{height:100%;overflow:hidden}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--text)}
+
+.app{display:flex;flex-direction:column;height:100dvh;height:100vh}
+.top-bar{flex-shrink:0;padding:12px 16px 8px;text-align:center}
+.step-title{font-size:1.05rem;font-weight:800;margin-top:6px}
+.step-dots{display:flex;justify-content:center;gap:5px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--border);transition:all .3s}
+.dot.active{background:var(--accent);box-shadow:0 0 8px var(--accent-glow)}
+.dot.done{background:var(--green)}
+.main-area{flex:1;display:flex;overflow:hidden}
+.content{flex:1;overflow-y:auto;padding:8px 16px 16px;-webkit-overflow-scrolling:touch}
+.bottom-bar{
+  flex-shrink:0;display:flex;align-items:center;justify-content:space-between;
+  padding:12px 16px;border-top:1px solid var(--border);background:var(--card)
+}
+.bottom-bar button{
+  padding:12px 24px;border:none;border-radius:10px;font-family:inherit;
+  font-size:.95rem;font-weight:700;cursor:pointer;transition:all .2s
+}
+
+/* ── Desktop ── */
+@media(min-width:900px){
+  .top-bar{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:14px 40px 10px;text-align:left;border-bottom:1px solid var(--border);position:relative
+  }
+  .step-dots{gap:7px}
+  .dot{width:10px;height:10px}
+  .step-title{font-size:1.2rem;margin-top:0;position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap}
+  .content{max-width:880px;margin:0 auto;padding:20px 40px 28px}
+  .bottom-bar{padding:14px 40px}
+  /* First round: 2×2 grid so all 4 matchups fit without scrolling */
+  .matchup-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .matchup-grid .matchup{margin-bottom:0}
+  /* Play-in: pair the 9/10 and 8th seed games side by side */
+  .playin-pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .playin-pair .matchup{margin-bottom:0}
+  .summary-actions{flex-direction:row;flex-wrap:wrap;gap:10px}
+  .summary-actions .btn-submit{flex:1;min-width:200px}
+  .summary-actions .btn-reset{flex:0 0 auto}
+  /* Bracket step: full width */
+  .content.bracket-step{max-width:none;padding:20px 32px 28px}
+  /* Slightly bigger team rows */
+  .team-row{padding:16px 16px}
+  .team-name{font-size:1rem}
+  .team-logo-wrap{width:40px;height:40px}
+}
+.btn-back{background:transparent;color:var(--dim)}
+.btn-back:hover{color:var(--text)}
+.btn-next{background:var(--accent);color:#fff}
+.btn-next:hover{box-shadow:0 0 16px var(--accent-glow)}
+.btn-next:disabled{opacity:.35;cursor:not-allowed}
+.btn-summary{background:transparent;color:var(--green);font-size:.85rem;text-decoration:underline;padding:12px 8px}
+.step-counter{font-size:.8rem;color:var(--dim);font-weight:600}
+.nav-center{display:flex;align-items:center;gap:8px}
+
+.welcome{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:70vh;text-align:center}
+.welcome-logo{font-size:4rem;margin-bottom:16px}
+.welcome h1{
+  font-size:2rem;font-weight:900;letter-spacing:-1px;
+  background:linear-gradient(135deg,var(--west),var(--accent),var(--east));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent
+}
+.welcome p{color:var(--dim);margin:8px 0 32px;font-size:.95rem}
+.welcome input{
+  width:100%;max-width:320px;padding:14px 20px;border:2px solid var(--border);
+  border-radius:12px;background:var(--card);color:var(--text);font-family:inherit;
+  font-size:1.1rem;text-align:center;transition:border-color .2s
+}
+.welcome input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 16px var(--accent-glow)}
+.welcome input::placeholder{color:var(--dim)}
+
+.section-header{margin:16px 0 12px;padding-bottom:8px;border-bottom:2px solid var(--border)}
+.section-header h2{font-size:1.15rem;font-weight:800}
+.section-header.west h2{color:var(--west)}
+.section-header.east h2{color:var(--east)}
+.section-header.finals h2{color:var(--gold)}
+.round-subtitle{font-size:.78rem;color:var(--dim);font-weight:600;text-transform:uppercase;letter-spacing:.5px;margin-top:2px}
+
+.matchup{
+  background:var(--card);border:1px solid var(--border);border-radius:12px;
+  overflow:hidden;margin-bottom:14px;transition:border-color .2s
+}
+.matchup.complete{border-color:rgba(34,197,94,.3)}
+.matchup-header{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:8px 14px;background:rgba(255,255,255,.02);border-bottom:1px solid var(--border);
+  font-size:.72rem;font-weight:700;color:var(--dim);text-transform:uppercase;letter-spacing:.5px
+}
+.team-row{
+  display:flex;align-items:center;padding:14px;cursor:pointer;
+  transition:all .15s;position:relative;min-height:58px;
+  border-bottom:1px solid rgba(255,255,255,.03)
+}
+.team-row:last-of-type{border-bottom:none}
+.team-row:active{background:var(--card-hover)}
+.team-row.selected{background:rgba(249,115,22,.1)}
+.team-row.selected::before{
+  content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent)
+}
+.team-row.eliminated{opacity:.3}
+.team-row.tbd{cursor:default;opacity:.35}
+
+.team-logo-wrap{
+  width:36px;height:36px;margin-right:10px;flex-shrink:0;position:relative;
+  border-radius:6px;overflow:hidden
+}
+.team-logo-img{width:100%;height:100%;object-fit:contain;display:block}
+.team-logo-fallback{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-size:.6rem;font-weight:800;color:#fff;border-radius:6px
+}
+.team-logo-wrap.loaded .team-logo-fallback{display:none}
+
+.team-seed{
+  width:24px;text-align:center;font-size:.8rem;font-weight:800;
+  color:var(--dim);margin-right:8px;flex-shrink:0
+}
+.team-info{flex:1;min-width:0}
+.team-name{font-weight:700;font-size:.95rem}
+.team-record{font-size:.75rem;color:var(--dim)}
+.team-check{margin-left:8px;font-size:1.1rem;opacity:0;transition:opacity .2s}
+.team-row.selected .team-check{opacity:1}
+
+.score-selector{
+  display:flex;flex-wrap:nowrap;gap:6px;padding:10px 14px;background:rgba(0,0,0,.25);
+  border-top:1px solid var(--border)
+}
+.score-btn{
+  flex:1;padding:10px 4px;border:1px solid var(--border);border-radius:8px;
+  background:transparent;color:var(--dim);font-family:inherit;font-size:.85rem;
+  font-weight:700;cursor:pointer;transition:all .15s;min-height:44px;white-space:nowrap
+}
+.score-btn:active,.score-btn:hover{border-color:var(--accent);color:var(--text)}
+.score-btn.active{background:var(--accent);border-color:var(--accent);color:#fff}
+
+.playin-game-label{
+  font-size:.8rem;font-weight:700;color:var(--dim);text-transform:uppercase;
+  letter-spacing:.5px;margin:18px 0 8px;display:flex;align-items:center;gap:8px
+}
+.playin-game-label::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* ── Summary ── */
+.summary-section{
+  background:var(--card);border:1px solid var(--border);border-radius:12px;
+  margin-bottom:14px;overflow:hidden
+}
+.summary-section-header{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:12px 16px;cursor:pointer;transition:background .2s
+}
+.summary-section-header:active{background:var(--card-hover)}
+.summary-section-header h3{font-size:.95rem;font-weight:700}
+.edit-link{font-size:.8rem;color:var(--accent);font-weight:600}
+.summary-row{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:8px 16px;border-top:1px solid rgba(255,255,255,.04);font-size:.88rem;
+  gap:8px
+}
+.summary-row-left{flex-shrink:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.summary-row-right{flex-shrink:0;white-space:nowrap;display:flex;align-items:center;gap:4px}
+.summary-winner{font-weight:700}
+.summary-score{color:var(--dim);font-size:.8rem}
+.summary-tbd{color:var(--dim);font-style:italic}
+.summary-actions{display:flex;flex-direction:column;gap:10px;margin-top:20px;padding-bottom:20px}
+.summary-actions button{
+  width:100%;padding:16px;border:none;border-radius:12px;font-family:inherit;
+  font-size:1rem;font-weight:700;cursor:pointer;transition:all .2s
+}
+.btn-submit{background:var(--green);color:#fff}
+.btn-submit:hover{box-shadow:0 0 20px rgba(34,197,94,.3)}
+.btn-reset{background:transparent;border:1px solid var(--border)!important;color:var(--dim);font-size:.85rem!important;padding:12px!important}
+.submit-status{text-align:center;padding:10px;font-size:.85rem;border-radius:8px;margin-top:8px}
+.submit-status.success{background:rgba(34,197,94,.15);color:var(--green)}
+.submit-status.error{background:rgba(239,68,68,.15);color:var(--east)}
+
+.mvp-section{margin-top:24px;text-align:center}
+.mvp-label{font-size:.85rem;font-weight:700;color:var(--gold);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px}
+.mvp-input{
+  width:100%;max-width:320px;padding:14px 20px;border:2px solid var(--border);
+  border-radius:12px;background:var(--card);color:var(--text);font-family:inherit;
+  font-size:1rem;text-align:center
+}
+.mvp-input:focus{outline:none;border-color:var(--gold);box-shadow:0 0 14px rgba(251,191,36,.2)}
+
+/* ── Scoring Rules ── */
+.scoring-rules{margin-top:24px;width:100%;max-width:360px;text-align:left}
+.scoring-toggle{
+  width:100%;background:var(--card);border:1px solid var(--border);border-radius:10px;
+  color:var(--dim);font-family:inherit;font-size:.85rem;font-weight:600;cursor:pointer;
+  padding:10px 14px;display:flex;align-items:center;justify-content:space-between;transition:all .2s
+}
+.scoring-toggle:hover{border-color:var(--accent);color:var(--text)}
+.scoring-toggle .arrow{transition:transform .25s}
+.scoring-toggle.open .arrow{transform:rotate(180deg)}
+.scoring-body{
+  display:none;background:var(--card);border:1px solid var(--border);border-top:none;
+  border-radius:0 0 10px 10px;padding:12px 14px;
+}
+.scoring-body.open{display:block}
+.scoring-block{margin-bottom:12px}
+.scoring-block:last-child{margin-bottom:0}
+.scoring-block-title{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--dim);margin-bottom:6px}
+.scoring-row{display:flex;justify-content:space-between;align-items:center;font-size:.8rem;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.04)}
+.scoring-row:last-child{border-bottom:none}
+.scoring-pts{font-weight:700;color:var(--accent);white-space:nowrap;margin-left:8px}
+
+
+.toast{
+  position:fixed;bottom:80px;left:50%;transform:translateX(-50%);
+  padding:12px 24px;border-radius:10px;background:var(--card);
+  border:1px solid var(--border);color:var(--text);font-size:.88rem;
+  font-weight:600;z-index:200;opacity:0;transition:opacity .3s;pointer-events:none
+}
+.toast.show{opacity:1}
+
+@media(min-width:600px){
+  .content{max-width:520px;margin:0 auto}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top-bar">
+    <div class="step-dots" id="stepDots"></div>
+    <div class="step-title" id="stepTitle"></div>
+  </div>
+  <div class="main-area">
+    <div class="content" id="content"></div>
+  </div>
+  <div class="bottom-bar">
+    <button class="btn-back" id="btnBack" onclick="prevStep()">Back</button>
+    <div class="nav-center" id="navCenter">
+      <span class="step-counter" id="stepCounter"></span>
+    </div>
+    <button class="btn-next" id="btnNext" onclick="nextStep()">Next</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const T={
+  thunder:{name:'Thunder',abbr:'OKC',seed:1,record:'64-18',conf:'west',color:'#007ac1',nbaId:1610612760},
+  spurs:{name:'Spurs',abbr:'SAS',seed:2,record:'62-20',conf:'west',color:'#888da0',nbaId:1610612759},
+  nuggets:{name:'Nuggets',abbr:'DEN',seed:3,record:'54-28',conf:'west',color:'#0e2240',nbaId:1610612743},
+  lakers:{name:'Lakers',abbr:'LAL',seed:4,record:'53-29',conf:'west',color:'#552583',nbaId:1610612747},
+  rockets:{name:'Rockets',abbr:'HOU',seed:5,record:'52-30',conf:'west',color:'#ce1141',nbaId:1610612745},
+  timberwolves:{name:'Timberwolves',abbr:'MIN',seed:6,record:'49-33',conf:'west',color:'#0c2340',nbaId:1610612750},
+  suns:{name:'Suns',abbr:'PHX',seed:7,record:'45-37',conf:'west',color:'#1d1160',nbaId:1610612756},
+  trailblazers:{name:'Trail Blazers',abbr:'POR',seed:8,record:'42-40',conf:'west',color:'#e03a3e',nbaId:1610612757},
+  clippers:{name:'Clippers',abbr:'LAC',seed:9,record:'42-40',conf:'west',color:'#c8102e',nbaId:1610612746},
+  warriors:{name:'Warriors',abbr:'GSW',seed:10,record:'37-45',conf:'west',color:'#1d428a',nbaId:1610612744},
+  pistons:{name:'Pistons',abbr:'DET',seed:1,record:'60-22',conf:'east',color:'#c8102e',nbaId:1610612765},
+  celtics:{name:'Celtics',abbr:'BOS',seed:2,record:'56-26',conf:'east',color:'#007a33',nbaId:1610612738},
+  knicks:{name:'Knicks',abbr:'NYK',seed:3,record:'53-29',conf:'east',color:'#006bb6',nbaId:1610612752},
+  cavaliers:{name:'Cavaliers',abbr:'CLE',seed:4,record:'52-30',conf:'east',color:'#860038',nbaId:1610612739},
+  raptors:{name:'Raptors',abbr:'TOR',seed:5,record:'46-36',conf:'east',color:'#ce1141',nbaId:1610612761},
+  hawks:{name:'Hawks',abbr:'ATL',seed:6,record:'46-36',conf:'east',color:'#e03a3e',nbaId:1610612737},
+  '76ers':{name:'76ers',abbr:'PHI',seed:7,record:'45-37',conf:'east',color:'#006bb6',nbaId:1610612755},
+  magic:{name:'Magic',abbr:'ORL',seed:8,record:'45-37',conf:'east',color:'#0077c0',nbaId:1610612753},
+  hornets:{name:'Hornets',abbr:'CHA',seed:9,record:'44-38',conf:'east',color:'#1d1160',nbaId:1610612766},
+  heat:{name:'Heat',abbr:'MIA',seed:10,record:'43-39',conf:'east',color:'#98002e',nbaId:1610612748},
+};
+
+const FIRST_ROUND=[
+  {top:'thunder',bottomSeed:8,label:'1 vs 8',date:'19 Apr 8:30 PM'},
+  {top:'lakers',bottom:'rockets',label:'4 vs 5',date:'19 Apr 1:30 AM'},
+  {top:'nuggets',bottom:'timberwolves',label:'3 vs 6',date:'18 Apr 8:30 PM'},
+  {top:'spurs',bottomSeed:7,label:'2 vs 7',date:'20 Apr 2:00 AM'},
+  {top:'pistons',bottomSeed:8,label:'1 vs 8',date:'19 Apr 11:30 PM'},
+  {top:'cavaliers',bottom:'raptors',label:'4 vs 5',date:'18 Apr 6:00 PM'},
+  {top:'knicks',bottom:'hawks',label:'3 vs 6',date:'18 Apr 11:00 PM'},
+  {top:'celtics',bottomSeed:7,label:'2 vs 7',date:'19 Apr 6:00 PM'},
+];
+
+const STEPS=[
+  {id:'name',title:'Welcome'},
+  {id:'east-pi',title:'East \u00b7 Play-In'},
+  {id:'east-r1',title:'East \u00b7 First Round'},
+  {id:'east-r2',title:'East \u00b7 Semifinals'},
+  {id:'east-cf',title:'East \u00b7 Conf. Finals'},
+  {id:'west-pi',title:'West \u00b7 Play-In'},
+  {id:'west-r1',title:'West \u00b7 First Round'},
+  {id:'west-r2',title:'West \u00b7 Semifinals'},
+  {id:'west-cf',title:'West \u00b7 Conf. Finals'},
+  {id:'finals',title:'NBA Finals'},
+  {id:'summary',title:'Your Predictions'},
+  {id:'bracket',title:'Your Bracket'},
+];
+const SUMMARY_STEP=10;
+const BRACKET_STEP=11;
+
+let currentStep=0;
+let lastRenderedStep=-1;
+let returnToSummary=false;
+
+let S={
+  playerName:'',
+  playIn:{west:{'78':null,'910':null,'final':null},east:{'78':null,'910':null,'final':null}},
+  bracket:[
+    [{w:null,s:null},{w:null,s:null},{w:null,s:null},{w:null,s:null},{w:null,s:null},{w:null,s:null},{w:null,s:null},{w:null,s:null}],
+    [{w:null,s:null},{w:null,s:null},{w:null,s:null},{w:null,s:null}],
+    [{w:null,s:null},{w:null,s:null}],
+    [{w:null,s:null}]
+  ],
+  finalsMVP:''
+};
+
+// ── Play-In ──
+const PI_TEAMS={
+  west:{'78':['suns','trailblazers'],'910':['clippers','warriors']},
+  east:{'78':['76ers','magic'],'910':['hornets','heat']}
+};
+function piLoser(c,g){const w=S.playIn[c][g];if(!w)return null;const[a,b]=PI_TEAMS[c][g];return w===a?b:a}
+function get7(c){return S.playIn[c]['78']}
+function get8(c){return S.playIn[c]['final']}
+
+function pickPlayIn(c,g,team){
+  S.playIn[c][g]=team;
+  const l78=piLoser(c,'78'),w910=S.playIn[c]['910'],fp=S.playIn[c]['final'];
+  if(fp&&fp!==l78&&fp!==w910)S.playIn[c]['final']=null;
+  clearPICascade(c);save();render();
+}
+function pickPlayInFinal(c,team){
+  S.playIn[c]['final']=team;clearPICascade(c);save();render();
+}
+function clearPICascade(c){
+  const o=c==='west'?0:4;
+  [o,o+3].forEach(si=>{
+    const{top,bottom}=getR0Teams(si);
+    const p=S.bracket[0][si].w;
+    if(p&&p!==top&&p!==bottom){S.bracket[0][si]={w:null,s:null};clearDown(0,si)}
+  });
+}
+
+// ── Bracket ──
+function getR0Teams(si){
+  const m=FIRST_ROUND[si];let b=m.bottom||null;const c=si<4?'west':'east';
+  if(m.bottomSeed===7)b=get7(c);if(m.bottomSeed===8)b=get8(c);return{top:m.top,bottom:b};
+}
+function getSeriesTeams(r,si){
+  if(r===0)return getR0Teams(si);
+  const p=r-1;let a,b;
+  if(r===3){a=0;b=1}else{a=si*2;b=si*2+1}
+  return{top:S.bracket[p][a]?.w||null,bottom:S.bracket[p][b]?.w||null};
+}
+function pickWinner(r,si,team){
+  const old=S.bracket[r][si].w;if(old===team)return;
+  S.bracket[r][si].w=team;if(!S.bracket[r][si].s)S.bracket[r][si].s='4-0';
+  if(old)clearDown(r,si);save();render();
+}
+function pickScore(r,si,sc){S.bracket[r][si].s=sc;save();render()}
+function clearDown(r,si){
+  if(r>=3)return;const nr=r+1;const ns=r===2?0:Math.floor(si/2);
+  const{top,bottom}=getSeriesTeams(nr,ns);const p=S.bracket[nr][ns].w;
+  if(p&&p!==top&&p!==bottom){S.bracket[nr][ns]={w:null,s:null};clearDown(nr,ns)}
+}
+
+// ── Logo ──
+function logoHtml(key){
+  const t=T[key];
+  return `<div class="team-logo-wrap">
+    <img class="team-logo-img" src="https://cdn.nba.com/logos/nba/${t.nbaId}/global/L/logo.svg"
+      alt="" onload="this.parentElement.classList.add('loaded')" onerror="this.style.display='none'">
+    <div class="team-logo-fallback" style="background:${t.color}">${t.abbr}</div>
+  </div>`;
+}
+
+// ══════════════════════════════════════
+// RENDER
+// ══════════════════════════════════════
+function render(){
+  const el=document.getElementById('content');
+  const step=STEPS[currentStep];
+
+  document.getElementById('stepDots').innerHTML=STEPS.map((_,i)=>{
+    let c='dot';if(i===currentStep)c+=' active';else if(i<currentStep)c+=' done';
+    return `<div class="${c}"></div>`;
+  }).join('');
+
+  document.getElementById('stepTitle').textContent=step.title;
+
+  // Nav
+  document.getElementById('btnBack').style.visibility=currentStep===0?'hidden':'visible';
+  const nextBtn=document.getElementById('btnNext');
+  const navCenter=document.getElementById('navCenter');
+
+  if(currentStep===SUMMARY_STEP||currentStep===BRACKET_STEP){
+    nextBtn.style.display='none';
+  } else {
+    nextBtn.style.display='';
+    nextBtn.textContent=currentStep===0?'Start':'Next';
+    nextBtn.disabled=!isStepComplete(currentStep);
+  }
+
+  // Show "Summary" shortcut when editing from summary
+  if(returnToSummary && currentStep!==SUMMARY_STEP && currentStep!==BRACKET_STEP){
+    navCenter.innerHTML=`<button class="btn-summary" onclick="goToStep(${SUMMARY_STEP})">Back to Summary</button>`;
+  } else if(currentStep!==SUMMARY_STEP&&currentStep!==BRACKET_STEP&&!isStepComplete(currentStep)){
+    navCenter.innerHTML=`<span class="step-counter" style="color:var(--dim)">Fill all picks</span>`;
+  } else {
+    navCenter.innerHTML=`<span class="step-counter">${currentStep+1} / ${STEPS.length}</span>`;
+  }
+
+  // Full-width mode for bracket step
+  el.classList.toggle('bracket-step', step.id==='bracket');
+
+  switch(step.id){
+    case 'name':    el.innerHTML=renderName();break;
+    case 'east-pi': el.innerHTML=renderPlayInConf('east');break;
+    case 'west-pi': el.innerHTML=renderPlayInConf('west');break;
+    case 'east-r1': el.innerHTML=renderBracketRound(0,[4,5,6,7],'east');break;
+    case 'east-r2': el.innerHTML=renderBracketRound(1,[2,3],'east');break;
+    case 'east-cf': el.innerHTML=renderBracketRound(2,[1],'east');break;
+    case 'west-r1': el.innerHTML=renderBracketRound(0,[0,1,2,3],'west');break;
+    case 'west-r2': el.innerHTML=renderBracketRound(1,[0,1],'west');break;
+    case 'west-cf': el.innerHTML=renderBracketRound(2,[0],'west');break;
+    case 'finals':  el.innerHTML=renderFinals();break;
+    case 'summary': el.innerHTML=renderSummary();break;
+    case 'bracket': el.innerHTML=renderBracketView();setTimeout(()=>drawBracket(),60);break;
+  }
+
+  if(currentStep!==lastRenderedStep){el.scrollTop=0;lastRenderedStep=currentStep}
+}
+
+// ── Name ──
+function renderName(){
+  return `<div class="welcome">
+    <div class="welcome-logo">\u{1F3C0}</div>
+    <h1>NBA PLAYOFFS 2026</h1>
+    <p>Make your bracket predictions</p>
+    <input type="text" id="nameInput" placeholder="Enter your name"
+      value="${esc(S.playerName)}" oninput="S.playerName=this.value;save();updateNextBtn()">
+    <div class="scoring-rules">
+      <button class="scoring-toggle open" id="scoringToggle" onclick="toggleScoring()">
+        <span>📋 Scoring Rules</span><span class="arrow">▾</span>
+      </button>
+      <div class="scoring-body open" id="scoringBody">
+        <div class="scoring-block">
+          <div class="scoring-block-title">Play-In</div>
+          <div class="scoring-row"><span>Correct play-in pick (per game)</span><span class="scoring-pts">1 pt</span></div>
+        </div>
+        <div class="scoring-block">
+          <div class="scoring-block-title">Points per correct winner</div>
+          <div class="scoring-row"><span>First Round</span><span class="scoring-pts">2 pts</span></div>
+          <div class="scoring-row"><span>Conference Semifinals</span><span class="scoring-pts">3 pts</span></div>
+          <div class="scoring-row"><span>Conference Finals</span><span class="scoring-pts">5 pts</span></div>
+          <div class="scoring-row"><span>NBA Finals</span><span class="scoring-pts">7 pts</span></div>
+        </div>
+        <div class="scoring-block">
+          <div class="scoring-block-title">Series length bonus <span style="font-size:.7rem;font-weight:400;font-style:italic;color:var(--dim)">(only if both matchup teams were correctly predicted)</span></div>
+          <div class="scoring-row"><span>Exact series score</span><span class="scoring-pts">+2 pts</span></div>
+          <div class="scoring-row"><span>Off by 1 game (correct winner)</span><span class="scoring-pts">+1 pt</span></div>
+          <div class="scoring-row"><span>Predicted Game 7, wrong winner</span><span class="scoring-pts">½ round pts</span></div>
+        </div>
+        <div class="scoring-block">
+          <div class="scoring-block-title">Bonus</div>
+          <div class="scoring-row"><span>Correct conference champion</span><span class="scoring-pts">+9 pts</span></div>
+          <div class="scoring-row"><span>Correct NBA champion</span><span class="scoring-pts">+12 pts</span></div>
+          <div class="scoring-row"><span>Correct Finals MVP</span><span class="scoring-pts">+4 pts</span></div>
+        </div>
+      </div>
+    </div>
+    <a href="/standings.html" target="_blank" style="margin-top:16px;color:var(--accent);font-size:.85rem;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;gap:5px">
+      🏆 View Standings
+    </a>
+  </div>`;
+}
+function toggleScoring(){
+  document.getElementById('scoringToggle').classList.toggle('open');
+  document.getElementById('scoringBody').classList.toggle('open');
+}
+
+// ── Play-In (per conf) ──
+function renderPlayInConf(conf){
+  const label=conf==='west'?'Western Conference':'Eastern Conference';
+  let h=`<div class="section-header ${conf}"><h2>${label}</h2>
+    <div class="round-subtitle">Play-In Tournament</div></div>`;
+  h+=`<div class="playin-game-label">7 vs 8 \u2014 Winner = 7th seed</div>`;
+  h+=piMatchup(conf,'78');
+  h+=`<div class="playin-pair">`;
+  h+=`<div><div class="playin-game-label">9 vs 10 \u2014 Loser eliminated</div>${piMatchup(conf,'910')}</div>`;
+  h+=`<div><div class="playin-game-label">8th Seed Game</div>${piFinal(conf)}</div>`;
+  h+=`</div>`;
+  return h;
+}
+
+function piMatchup(conf,game){
+  const[a,b]=PI_TEAMS[conf][game];const w=S.playIn[conf][game];
+  let h=`<div class="matchup${w?' complete':''}">`;
+  h+=`<div class="matchup-header"><span>Play-In</span></div>`;
+  h+=teamRow(a,w,`pickPlayIn('${conf}','${game}','${a}')`);
+  h+=teamRow(b,w,`pickPlayIn('${conf}','${game}','${b}')`);
+  return h+`</div>`;
+}
+
+function piFinal(conf){
+  const l78=piLoser(conf,'78'),w910=S.playIn[conf]['910'],w=S.playIn[conf]['final'];
+  let h=`<div class="matchup${w?' complete':''}">`;
+  h+=`<div class="matchup-header"><span>Win or go home</span></div>`;
+  h+=l78?teamRow(l78,w,`pickPlayInFinal('${conf}','${l78}')`):tbdRow('Loser of 7/8');
+  h+=w910?teamRow(w910,w,`pickPlayInFinal('${conf}','${w910}')`):tbdRow('Winner of 9/10');
+  return h+`</div>`;
+}
+
+// ── Bracket Round ──
+function renderBracketRound(round,indices,conf){
+  const cl=conf==='west'?'Western Conference':'Eastern Conference';
+  const rn=['First Round','Conference Semifinals','Conference Finals'];
+  let h=`<div class="section-header ${conf}"><h2>${cl}</h2>
+    <div class="round-subtitle">${rn[round]}</div></div>`;
+  if(round===0){
+    h+=`<div class="matchup-grid">`;
+    indices.forEach(si=>h+=renderMatchup(round,si));
+    h+=`</div>`;
+  } else {
+    indices.forEach(si=>h+=renderMatchup(round,si));
+  }
+  return h;
+}
+
+function renderMatchup(round,si){
+  const{top,bottom}=getSeriesTeams(round,si);const series=S.bracket[round][si];
+  const date=round===0?FIRST_ROUND[si].date:'';const label=round===0?FIRST_ROUND[si].label:'';
+  let h=`<div class="matchup${series.w?' complete':''}">`;
+  h+=`<div class="matchup-header"><span>${label}</span>${date?`<span>${date}</span>`:''}</div>`;
+  h+=top?teamRow(top,series.w,`pickWinner(${round},${si},'${top}')`):tbdRow('TBD');
+  h+=bottom?teamRow(bottom,series.w,`pickWinner(${round},${si},'${bottom}')`):tbdRow('TBD');
+  if(series.w){
+    h+=`<div class="score-selector">`;
+    ['4-0','4-1','4-2','4-3'].forEach(sc=>{
+      h+=`<button class="score-btn${series.s===sc?' active':''}" onclick="pickScore(${round},${si},'${sc}')">${sc}</button>`;
+    });
+    h+=`</div>`;
+  }
+  return h+`</div>`;
+}
+
+// ── Finals ──
+function renderFinals(){
+  const{top,bottom}=getSeriesTeams(3,0);const series=S.bracket[3][0];
+  let h=`<div class="section-header finals"><h2>NBA Finals</h2>
+    <div class="round-subtitle">Best of 7</div></div>`;
+  h+=`<div class="matchup${series.w?' complete':''}">`;
+  h+=`<div class="matchup-header"><span>Championship</span></div>`;
+  h+=top?teamRow(top,series.w,`pickWinner(3,0,'${top}')`):tbdRow('West Champion');
+  h+=bottom?teamRow(bottom,series.w,`pickWinner(3,0,'${bottom}')`):tbdRow('East Champion');
+  if(series.w){
+    h+=`<div class="score-selector">`;
+    ['4-0','4-1','4-2','4-3'].forEach(sc=>{
+      h+=`<button class="score-btn${series.s===sc?' active':''}" onclick="pickScore(3,0,'${sc}')">${sc}</button>`;
+    });
+    h+=`</div>`;
+  }
+  h+=`</div>`;
+  h+=`<div class="mvp-section">
+    <div class="mvp-label">\u{1F3C6} Finals MVP <span style="color:var(--accent);font-size:.75rem">*required</span></div>
+    <input class="mvp-input" type="text" placeholder="e.g. Shai Gilgeous-Alexander"
+      value="${esc(S.finalsMVP)}" oninput="S.finalsMVP=this.value;save();updateNextBtn()">
+  </div>`;
+  return h;
+}
+
+// ══════════════════════════════════════
+// SUMMARY — text review only
+// ══════════════════════════════════════
+function renderSummary(){
+  returnToSummary=false;
+  let h=`<div style="text-align:center;margin-bottom:16px">
+    <div style="font-size:1.4rem;font-weight:900">${esc(S.playerName)||'Anonymous'}</div>
+    <div style="color:var(--dim);font-size:.85rem;margin-top:4px">Review your picks before submitting</div></div>`;
+
+  // Play-In
+  h+=sumSection('Play-In',1,()=>{
+    let r='';
+    ['east','west'].forEach(c=>{
+      const cl=c==='east'?'var(--east)':'var(--west)';
+      const lb=c==='east'?'East':'West';
+      const st=c==='east'?1:5;
+      r+=`<div style="padding:5px 16px 2px;font-weight:700;color:${cl};font-size:.75rem;text-transform:uppercase;cursor:pointer" onclick="event.stopPropagation();goToStep(${st})">${lb}</div>`;
+      r+=sRow('7th Seed',get7(c)?T[get7(c)].name:null);
+      r+=sRow('8th Seed',get8(c)?T[get8(c)].name:null);
+    });
+    return r;
+  });
+
+  // East Bracket
+  h+=sumSection('Eastern Conference',2,()=>{
+    let r=sumLabel('First Round');
+    for(let si=4;si<=7;si++){
+      const{top,bottom}=getSeriesTeams(0,si);const s=S.bracket[0][si];
+      r+=sRow(`${top?T[top].name:'TBD'} vs ${bottom?T[bottom].name:'TBD'}`,s.w?T[s.w].name:null,s.s);
+    }
+    r+=sumLabel('Semifinals');
+    for(let si=2;si<=3;si++){
+      const{top,bottom}=getSeriesTeams(1,si);const s=S.bracket[1][si];
+      r+=sRow(`${top?T[top].name:'TBD'} vs ${bottom?T[bottom].name:'TBD'}`,s.w?T[s.w].name:null,s.s);
+    }
+    r+=sumLabel('Conf. Finals');
+    const{top:ct,bottom:cb}=getSeriesTeams(2,1);const cs=S.bracket[2][1];
+    r+=sRow(`${ct?T[ct].name:'TBD'} vs ${cb?T[cb].name:'TBD'}`,cs.w?T[cs.w].name:null,cs.s);
+    return r;
+  });
+
+  // West Bracket
+  h+=sumSection('Western Conference',6,()=>{
+    let r=sumLabel('First Round');
+    for(let si=0;si<=3;si++){
+      const{top,bottom}=getSeriesTeams(0,si);const s=S.bracket[0][si];
+      r+=sRow(`${top?T[top].name:'TBD'} vs ${bottom?T[bottom].name:'TBD'}`,s.w?T[s.w].name:null,s.s);
+    }
+    r+=sumLabel('Semifinals');
+    for(let si=0;si<=1;si++){
+      const{top,bottom}=getSeriesTeams(1,si);const s=S.bracket[1][si];
+      r+=sRow(`${top?T[top].name:'TBD'} vs ${bottom?T[bottom].name:'TBD'}`,s.w?T[s.w].name:null,s.s);
+    }
+    r+=sumLabel('Conf. Finals');
+    const{top:ct,bottom:cb}=getSeriesTeams(2,0);const cs=S.bracket[2][0];
+    r+=sRow(`${ct?T[ct].name:'TBD'} vs ${cb?T[cb].name:'TBD'}`,cs.w?T[cs.w].name:null,cs.s);
+    return r;
+  });
+
+  // Finals + MVP
+  h+=sumSection('NBA Finals',9,()=>{
+    const ft=getSeriesTeams(3,0);const fs=S.bracket[3][0];
+    let r=sRow(`${ft.top?T[ft.top].name:'West TBD'} vs ${ft.bottom?T[ft.bottom].name:'East TBD'}`,fs.w?T[fs.w].name:null,fs.s);
+    r+=sRow('Finals MVP',S.finalsMVP||null);
+    return r;
+  });
+
+  h+=`<div class="summary-actions">
+    <button class="btn-submit" onclick="submitPredictions()">Submit Predictions</button>
+    <div id="submitStatus"></div>
+    <button class="btn-reset" onclick="resetAll()">Reset All Predictions</button></div>`;
+  return h;
+}
+
+function sumSection(title,editStep,contentFn){
+  return `<div class="summary-section">
+    <div class="summary-section-header" onclick="goToStep(${editStep})">
+      <h3>${title}</h3><span class="edit-link">Edit</span></div>
+    ${contentFn()}</div>`;
+}
+function sumLabel(text){
+  return `<div style="padding:5px 16px 2px;font-size:.7rem;font-weight:700;text-transform:uppercase;color:var(--dim);letter-spacing:.5px">${text}</div>`;
+}
+
+function sRow(label,winner,score){
+  return `<div class="summary-row">
+    <span class="summary-row-left">${label}</span>
+    <span class="summary-row-right">${winner
+      ?`<span class="summary-winner">${winner}</span>${score?`<span class="summary-score">${score}</span>`:''}`
+      :'<span class="summary-tbd">\u2014</span>'}</span></div>`;
+}
+
+
+// ── Team rows ──
+function teamRow(key,winner,onclick){
+  const t=T[key];const sel=winner===key;const elim=winner&&winner!==key;
+  let cls='team-row';if(sel)cls+=' selected';if(elim)cls+=' eliminated';
+  return `<div class="${cls}" onclick="${onclick}">
+    ${logoHtml(key)}
+    <span class="team-seed">${t.seed}</span>
+    <div class="team-info"><div class="team-name">${t.name}</div><div class="team-record">${t.record}</div></div>
+    <span class="team-check">\u2713</span></div>`;
+}
+function tbdRow(label){
+  return `<div class="team-row tbd">
+    <div class="team-logo-wrap"><div class="team-logo-fallback" style="background:var(--border)">?</div></div>
+    <span class="team-seed">?</span>
+    <div class="team-info"><div class="team-name">${label}</div></div></div>`;
+}
+function esc(s){return(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+
+// ══════════════════════════════════════
+// VALIDATION
+// ══════════════════════════════════════
+function isStepComplete(step){
+  switch(STEPS[step].id){
+    case 'name':    return !!S.playerName.trim();
+    case 'east-pi': return isPIComplete('east');
+    case 'west-pi': return isPIComplete('west');
+    case 'east-r1': return isRoundComplete(0,[4,5,6,7]);
+    case 'east-r2': return isRoundComplete(1,[2,3]);
+    case 'east-cf': return isRoundComplete(2,[1]);
+    case 'west-r1': return isRoundComplete(0,[0,1,2,3]);
+    case 'west-r2': return isRoundComplete(1,[0,1]);
+    case 'west-cf': return isRoundComplete(2,[0]);
+    case 'finals':  return isRoundComplete(3,[0])&&!!S.finalsMVP.trim();
+    default: return true;
+  }
+}
+function isPIComplete(c){
+  return !!S.playIn[c]['78']&&!!S.playIn[c]['910']&&!!S.playIn[c]['final'];
+}
+function isRoundComplete(round,indices){
+  return indices.every(si=>S.bracket[round][si].w&&S.bracket[round][si].s);
+}
+function updateNextBtn(){
+  const btn=document.getElementById('btnNext');
+  if(btn)btn.disabled=!isStepComplete(currentStep);
+  const nc=document.getElementById('navCenter');
+  if(nc&&!returnToSummary&&currentStep!==SUMMARY_STEP&&currentStep!==BRACKET_STEP){
+    nc.innerHTML=isStepComplete(currentStep)
+      ?`<span class="step-counter">${currentStep+1} / ${STEPS.length}</span>`
+      :`<span class="step-counter" style="color:var(--dim)">Fill all picks</span>`;
+  }
+}
+
+// ══════════════════════════════════════
+// NAVIGATION
+// ══════════════════════════════════════
+function nextStep(){
+  if(!isStepComplete(currentStep))return;
+  if(currentStep<STEPS.length-1){currentStep++;save();render()}
+}
+function prevStep(){
+  if(currentStep>0){returnToSummary=false;currentStep--;render()}
+}
+function goToStep(n){
+  if(currentStep===SUMMARY_STEP)returnToSummary=true;
+  currentStep=n;render();
+}
+
+// ── Persistence ──
+function save(){localStorage.setItem('nba2026',JSON.stringify({step:currentStep,state:S}))}
+function load(){
+  try{const d=JSON.parse(localStorage.getItem('nba2026'));
+    if(d){S={...S,...d.state};currentStep=d.step||0}
+  }catch{}
+}
+
+// ── Submit ──
+async function submitPredictions(){
+  const st=document.getElementById('submitStatus');
+  if(!S.playerName.trim()){st.className='submit-status error';st.textContent='Please enter your name first';return}
+  try{
+    const res=await fetch('/api/submit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(S)});
+    const data=await res.json();
+    if(res.ok){currentStep=BRACKET_STEP;save();render();}
+    else{st.className='submit-status error';st.textContent=data.error||'Something went wrong'}
+  }catch{st.className='submit-status error';st.textContent='Could not connect to server'}
+}
+
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500)}
+
+// ══════════════════════════════════════
+// BRACKET VIEW (post-submit)
+// ══════════════════════════════════════
+function renderBracketView(){
+  return `
+    <div style="text-align:center;margin-bottom:12px">
+      <div style="font-size:1.1rem;font-weight:900;margin-bottom:2px">NBA Playoffs 2026</div>
+      <div style="color:var(--dim);font-size:.85rem">${esc(S.playerName)||'Anonymous'} &middot; Your Bracket</div>
+    </div>
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:16px">
+      <canvas id="bracketCanvas" width="1200" height="700" style="width:100%;height:auto;display:block"></canvas>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:center;padding-bottom:8px">
+      <button onclick="shareBracket()" style="flex:1;max-width:300px;padding:14px;background:var(--accent);border:none;border-radius:10px;color:#fff;font-family:inherit;font-size:.95rem;font-weight:700;cursor:pointer">Share / Save Image</button>
+    </div>`;
+}
+
+// Canvas bracket drawing
+function drawBracket(){
+  const canvas=document.getElementById('bracketCanvas');
+  if(!canvas)return;
+  const ctx=canvas.getContext('2d');
+  const W=1200,H=700;
+
+  // roundRect polyfill
+  if(!ctx.roundRect){
+    ctx.roundRect=function(x,y,w,h,r){
+      this.beginPath();this.moveTo(x+r,y);
+      this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);
+      this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+r,y,r);
+      this.closePath();
+    };
+  }
+
+  // Background
+  ctx.fillStyle='#0a0a12';ctx.fillRect(0,0,W,H);
+
+  const GW=130,GH=48;
+  // Column x positions (left edge of game box): wR1, wSemi, wCF, Finals, eCF, eSemi, eR1
+  const COL=[30,185,340,535,730,885,1040];
+  const HDR=60;
+  const avail=H-HDR-10;
+  const slotH=avail/4; // 157.5
+
+  // Y coordinates
+  const R1Y=Array.from({length:4},(_,i)=>HDR+i*slotH+(slotH-GH)/2);
+  const R1C=R1Y.map(y=>y+GH/2);
+  const SemiC=[(R1C[0]+R1C[1])/2,(R1C[2]+R1C[3])/2];
+  const SemiY=SemiC.map(c=>c-GH/2);
+  const CFC=(SemiC[0]+SemiC[1])/2;
+  const CFY=CFC-GH/2;
+  const FinalsY=CFY;
+
+  // Title
+  ctx.fillStyle='#eeeef4';
+  ctx.font='bold 16px Inter,system-ui,sans-serif';
+  ctx.textAlign='center';
+  ctx.fillText('NBA PLAYOFFS 2026',W/2,22);
+  ctx.fillStyle='#7878a0';
+  ctx.font='13px Inter,system-ui,sans-serif';
+  ctx.fillText(S.playerName||'Anonymous',W/2,40);
+
+  // Conference labels
+  ctx.font='bold 10px Inter,system-ui,sans-serif';
+  ctx.fillStyle='#3b82f6';ctx.textAlign='left';
+  ctx.fillText('WESTERN CONFERENCE',COL[0],56);
+  ctx.fillStyle='#ef4444';ctx.textAlign='right';
+  ctx.fillText('EASTERN CONFERENCE',COL[6]+GW,56);
+
+  // Round labels
+  const roundLbls=['1ST ROUND','SEMIS','CONF FINALS','NBA FINALS','CONF FINALS','SEMIS','1ST ROUND'];
+  ctx.fillStyle='#4a4a60';ctx.font='bold 8px Inter,system-ui,sans-serif';
+  roundLbls.forEach((lbl,i)=>{
+    ctx.textAlign='center';
+    // skip if overlaps conference label
+    if(i!==0&&i!==6)ctx.fillText(lbl,COL[i]+GW/2,56);
+  });
+
+  // Connector color
+  const CC='#252535';
+
+  // West connectors (left → right)
+  bConn(ctx,COL[0]+GW,R1C[0],R1C[1],COL[1],SemiC[0],CC);
+  bConn(ctx,COL[0]+GW,R1C[2],R1C[3],COL[1],SemiC[1],CC);
+  bConn(ctx,COL[1]+GW,SemiC[0],SemiC[1],COL[2],CFC,CC);
+  bHLine(ctx,COL[2]+GW,CFY+GH/2,COL[3],CC);
+
+  // East connectors (right → left, mirrored)
+  bConn(ctx,COL[6],R1C[0],R1C[1],COL[5]+GW,SemiC[0],CC);
+  bConn(ctx,COL[6],R1C[2],R1C[3],COL[5]+GW,SemiC[1],CC);
+  bConn(ctx,COL[5],SemiC[0],SemiC[1],COL[4]+GW,CFC,CC);
+  bHLine(ctx,COL[4],CFY+GH/2,COL[3]+GW,CC);
+
+  // Draw games
+  for(let i=0;i<4;i++) bGame(ctx,COL[0],R1Y[i],GW,GH,0,i);      // West R1
+  for(let i=0;i<2;i++) bGame(ctx,COL[1],SemiY[i],GW,GH,1,i);    // West Semi
+  bGame(ctx,COL[2],CFY,GW,GH,2,0);                                // West CF
+  bGame(ctx,COL[3],FinalsY,GW,GH,3,0);                            // Finals
+  bGame(ctx,COL[4],CFY,GW,GH,2,1);                                // East CF
+  for(let i=0;i<2;i++) bGame(ctx,COL[5],SemiY[i],GW,GH,1,i+2);  // East Semi
+  for(let i=0;i<4;i++) bGame(ctx,COL[6],R1Y[i],GW,GH,0,i+4);    // East R1
+
+  // Champion + MVP text below Finals
+  const fs=S.bracket[3][0];
+  if(fs.w){
+    const champY=FinalsY+GH+18;
+    ctx.fillStyle='#fbbf24';
+    ctx.font='bold 12px Inter,system-ui,sans-serif';
+    ctx.textAlign='center';
+    ctx.fillText('CHAMPION: '+T[fs.w].name.toUpperCase(),COL[3]+GW/2,champY);
+    if(S.finalsMVP){
+      ctx.fillStyle='#a0a070';
+      ctx.font='10px Inter,system-ui,sans-serif';
+      ctx.fillText('MVP: '+S.finalsMVP,COL[3]+GW/2,champY+16);
+    }
+  }
+
+  // Play-in seeds legend at bottom
+  ctx.fillStyle='#3a3a55';
+  ctx.font='9px Inter,system-ui,sans-serif';
+  ctx.textAlign='left';
+  const w7=get7('west'),w8=get8('west'),e7=get7('east'),e8=get8('east');
+  const piW=`W Play-In: 7th ${w7?T[w7].abbr:'?'}  8th ${w8?T[w8].abbr:'?'}`;
+  const piE=`E Play-In: 7th ${e7?T[e7].abbr:'?'}  8th ${e8?T[e8].abbr:'?'}`;
+  ctx.fillText(piW,COL[0],H-6);
+  ctx.textAlign='right';
+  ctx.fillText(piE,COL[6]+GW,H-6);
+}
+
+function bGame(ctx,x,y,gw,gh,round,si){
+  const{top,bottom}=getSeriesTeams(round,si);
+  const series=S.bracket[round][si];
+  const th=gh/2;
+
+  // Box background
+  ctx.fillStyle='#12121e';
+  ctx.beginPath();ctx.roundRect(x,y,gw,gh,4);ctx.fill();
+  // Box border
+  ctx.strokeStyle=series.w?'rgba(34,197,94,.35)':'#252535';
+  ctx.lineWidth=series.w?1.5:1;
+  ctx.beginPath();ctx.roundRect(x,y,gw,gh,4);ctx.stroke();
+  // Divider
+  ctx.strokeStyle='#1e1e30';ctx.lineWidth=0.5;
+  ctx.beginPath();ctx.moveTo(x,y+th);ctx.lineTo(x+gw,y+th);ctx.stroke();
+
+  bTeam(ctx,x,y,gw,th,top,series);
+  bTeam(ctx,x,y+th,gw,th,bottom,series);
+}
+
+function bTeam(ctx,x,y,gw,th,teamKey,series){
+  if(!teamKey){
+    ctx.fillStyle='#3a3a55';ctx.font='italic 9px Inter,system-ui,sans-serif';
+    ctx.textAlign='left';ctx.fillText('TBD',x+10,y+th*.68);return;
+  }
+  const t=T[teamKey];
+  const isW=series.w===teamKey;
+  const elim=series.w&&!isW;
+  // Color bar
+  ctx.fillStyle=isW?t.color:(elim?'#1e1e2e':t.color+'66');
+  ctx.beginPath();ctx.roundRect(x+4,y+3,3,th-6,1.5);ctx.fill();
+  // Name
+  ctx.fillStyle=isW?'#eeeef4':(elim?'#2a2a3a':'#7878a0');
+  ctx.font=(isW?'bold ':'')+'10px Inter,system-ui,sans-serif';
+  ctx.textAlign='left';
+  ctx.fillText(t.seed+' '+t.abbr,x+11,y+th*.68);
+  // Score
+  if(isW&&series.s){
+    ctx.fillStyle='#f97316';ctx.font='bold 9px Inter,system-ui,sans-serif';
+    ctx.textAlign='right';ctx.fillText(series.s,x+gw-4,y+th*.68);
+  }
+}
+
+// Bracket connector (left-to-right: from right edge x1, to left edge x2)
+// Also works right-to-left: from left edge x1, to right edge x2
+function bConn(ctx,x1,topCY,botCY,x2,targetCY,color){
+  const mx=(x1+x2)/2;
+  ctx.strokeStyle=color;ctx.lineWidth=1;
+  ctx.beginPath();
+  ctx.moveTo(x1,topCY);ctx.lineTo(mx,topCY);
+  ctx.moveTo(x1,botCY);ctx.lineTo(mx,botCY);
+  ctx.moveTo(mx,topCY);ctx.lineTo(mx,botCY);
+  ctx.moveTo(mx,targetCY);ctx.lineTo(x2,targetCY);
+  ctx.stroke();
+}
+function bHLine(ctx,x1,y,x2,color){
+  ctx.strokeStyle=color;ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(x1,y);ctx.lineTo(x2,y);ctx.stroke();
+}
+
+// Share / download bracket image
+function shareBracket(){
+  const canvas=document.getElementById('bracketCanvas');
+  if(!canvas)return;
+  const name=(S.playerName||'my').replace(/[^a-z0-9]/gi,'-').toLowerCase();
+  const isMobile=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+  canvas.toBlob(blob=>{
+    const file=new File([blob],`nba-bracket-${name}-2026.png`,{type:'image/png'});
+    if(isMobile&&navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
+      // Mobile: share sheet with image only — no title/text to avoid browser appending page URL
+      navigator.share({files:[file]}).catch(()=>downloadBracket(canvas,name));
+    } else {
+      downloadBracket(canvas,name);
+    }
+  },'image/png');
+}
+function downloadBracket(canvas,name){
+  const a=document.createElement('a');
+  a.download=`nba-bracket-${name||'my'}-2026.png`;
+  a.href=canvas.toDataURL('image/png');
+  document.body.appendChild(a);a.click();document.body.removeChild(a);
+  showToast('Bracket saved!');
+}
+function resetAll(){
+  if(!confirm('Reset all predictions? This cannot be undone.'))return;
+  S.playIn={west:{'78':null,'910':null,'final':null},east:{'78':null,'910':null,'final':null}};
+  S.bracket=[Array.from({length:8},()=>({w:null,s:null})),Array.from({length:4},()=>({w:null,s:null})),
+    Array.from({length:2},()=>({w:null,s:null})),[{w:null,s:null}]];
+  S.finalsMVP='';currentStep=0;save();render();
+}
+
+
+// ── Init ──
+load();render();
+</script>
+</body>
+</html>

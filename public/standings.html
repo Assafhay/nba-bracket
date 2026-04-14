@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Standings — NBA Bracket 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0a0a12;--card:#151525;--card2:#1a1a28;--border:#2a2a40;--text:#eeeef4;--dim:#7878a0;--accent:#f97316;--green:#22c55e;--east:#ef4444;--west:#3b82f6;--gold:#fbbf24}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding:20px 16px}
+.container{max-width:640px;margin:0 auto}
+.header{text-align:center;margin-bottom:24px;padding-top:12px}
+.header h1{font-size:1.8rem;font-weight:900;letter-spacing:-1px}
+.header p{color:var(--dim);font-size:.9rem;margin-top:6px}
+.no-results{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:40px 20px;text-align:center;color:var(--dim);font-size:.95rem}
+.no-results strong{display:block;font-size:1.1rem;color:var(--text);margin-bottom:8px}
+
+/* Leaderboard */
+.leaderboard{display:flex;flex-direction:column;gap:8px}
+.lb-row{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden;transition:border-color .2s}
+.lb-row:hover{border-color:rgba(255,255,255,.12)}
+.lb-row.top1{border-color:rgba(251,191,36,.25)}
+.lb-row.top2{border-color:rgba(200,200,200,.15)}
+.lb-row.top3{border-color:rgba(205,127,50,.2)}
+.lb-header{display:flex;align-items:center;padding:13px 16px;cursor:pointer;gap:10px;user-select:none}
+.lb-rank{font-size:1.2rem;width:32px;text-align:center;flex-shrink:0}
+.lb-rank-num{font-size:.85rem;color:var(--dim);font-weight:700}
+.lb-info{flex:1;min-width:0}
+.lb-name{font-weight:700;font-size:.95rem}
+.lb-champ{font-size:.75rem;color:var(--dim);margin-top:2px}
+.lb-right{display:flex;align-items:center;gap:10px}
+.lb-score{font-size:1.2rem;font-weight:900;color:var(--accent)}
+.lb-score.zero{color:var(--dim);font-size:.95rem;font-weight:600}
+.lb-arrow{color:var(--dim);font-size:.85rem;transition:transform .25s}
+.lb-arrow.open{transform:rotate(180deg)}
+.lb-body{display:none;border-top:1px solid var(--border);padding:0 16px 12px;background:var(--card2)}
+.lb-body.open{display:block}
+.section-label{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--dim);margin:12px 0 5px}
+.pick-row{display:flex;justify-content:space-between;align-items:center;padding:3px 0;font-size:.82rem;border-bottom:1px solid rgba(255,255,255,.03)}
+.pick-row:last-child{border-bottom:none}
+.pick-correct{color:var(--green);font-weight:700}
+.pick-wrong{color:rgba(239,68,68,.65)}
+.pick-partial{color:var(--gold)}
+.pick-winner{font-weight:600}
+.pick-tbd{color:var(--dim);font-style:italic}
+.pick-score{color:var(--dim);margin-left:5px;font-size:.78rem}
+.pts-badge{font-size:.7rem;font-weight:700;background:rgba(34,197,94,.12);color:var(--green);padding:1px 6px;border-radius:4px;margin-left:4px}
+.pts-badge.partial{background:rgba(251,191,36,.12);color:var(--gold)}
+.bonus-row{display:flex;justify-content:space-between;font-size:.82rem;padding:3px 0;color:var(--gold)}
+
+/* Bottom controls */
+.controls{display:flex;justify-content:center;gap:10px;margin-top:16px;flex-wrap:wrap}
+.refresh-btn{padding:9px 20px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--dim);font-family:inherit;font-size:.83rem;font-weight:600;cursor:pointer;transition:all .2s}
+.refresh-btn:hover{border-color:var(--accent);color:var(--text)}
+.back-link{display:block;text-align:center;color:var(--dim);font-size:.83rem;margin-top:16px;text-decoration:none}
+.back-link:hover{color:var(--text)}
+.updated{color:var(--dim);font-size:.75rem;text-align:center;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>🏆 Standings</h1>
+    <p>NBA Playoffs 2026 Bracket Challenge</p>
+  </div>
+  <div id="content"><div class="no-results"><strong>Loading…</strong></div></div>
+  <div class="controls">
+    <button class="refresh-btn" onclick="load()">↺ Refresh</button>
+  </div>
+  <a href="/" class="back-link">← Back to Predictions</a>
+  <div class="updated" id="updated"></div>
+</div>
+
+<script>
+const TEAMS = {
+  thunder:'Thunder',spurs:'Spurs',nuggets:'Nuggets',lakers:'Lakers',rockets:'Rockets',
+  timberwolves:'Timberwolves',suns:'Suns',trailblazers:'Trail Blazers',clippers:'Clippers',warriors:'Warriors',
+  pistons:'Pistons',celtics:'Celtics',knicks:'Knicks',cavaliers:'Cavaliers',raptors:'Raptors',
+  hawks:'Hawks','76ers':'76ers',magic:'Magic',hornets:'Hornets',heat:'Heat'
+};
+const FIRST_ROUND = [
+  {top:'thunder',bottomSeed:8},{top:'lakers',bottom:'rockets'},
+  {top:'nuggets',bottom:'timberwolves'},{top:'spurs',bottomSeed:7},
+  {top:'pistons',bottomSeed:8},{top:'cavaliers',bottom:'raptors'},
+  {top:'knicks',bottom:'hawks'},{top:'celtics',bottomSeed:7},
+];
+const PI_TEAMS = {
+  west:{'78':['suns','trailblazers'],'910':['clippers','warriors']},
+  east:{'78':['76ers','magic'],'910':['hornets','heat']}
+};
+const ROUND_PTS = [2,3,5,7];
+
+let globalResults = {};
+
+function totalGames(s) { return s ? 4 + parseInt(s.split('-')[1]) : 0; }
+
+// Series length bonus only applies when both teams in the matchup were correctly predicted
+function matchupAccurate(r, si, p, results) {
+  if (r === 0) return true;
+  const a = r === 3 ? 0 : si * 2;
+  const b = r === 3 ? 1 : si * 2 + 1;
+  const predA = p.bracket?.[r-1]?.[a]?.w;
+  const predB = p.bracket?.[r-1]?.[b]?.w;
+  const actA  = results.bracket?.[r-1]?.[a]?.w;
+  const actB  = results.bracket?.[r-1]?.[b]?.w;
+  return !!(predA && predB && actA && actB && predA === actA && predB === actB);
+}
+
+function getTeams(round, si, p) {
+  if (round === 0) {
+    const m = FIRST_ROUND[si];
+    let bottom = m.bottom || null;
+    const conf = si < 4 ? 'west' : 'east';
+    if (m.bottomSeed === 7) bottom = p.playIn?.[conf]?.['78'] || null;
+    if (m.bottomSeed === 8) bottom = p.playIn?.[conf]?.['final'] || null;
+    return { top: m.top, bottom };
+  }
+  let a, b;
+  if (round === 3) { a=0; b=1; }
+  else { a=si*2; b=si*2+1; }
+  return { top: p.bracket?.[round-1]?.[a]?.w||null, bottom: p.bracket?.[round-1]?.[b]?.w||null };
+}
+
+function renderDetail(p, results) {
+  let body = '';
+  const R = results;
+
+  // Play-In
+  body += '<div class="section-label">Play-In</div>';
+  ['west','east'].forEach(conf => {
+    ['78','910','final'].forEach(g => {
+      const w = p.playIn?.[conf]?.[g];
+      const actual = R?.playIn?.[conf]?.[g];
+      const gl = g==='78'?`${conf[0].toUpperCase()} 7v8`:g==='910'?`${conf[0].toUpperCase()} 9v10`:`${conf[0].toUpperCase()} 8th`;
+      let cls = 'pick-tbd', label = '—', badge = '';
+      if (w) {
+        const correct = actual && w === actual;
+        cls = actual ? (correct ? 'pick-correct' : 'pick-wrong') : 'pick-winner';
+        label = TEAMS[w]||w;
+        if (correct) badge = '<span class="pts-badge">1pt</span>';
+      }
+      body += `<div class="pick-row"><span>${gl}</span><span style="display:flex;align-items:center;gap:4px" class="${cls}">${label}${badge}</span></div>`;
+    });
+  });
+
+  // Bracket rounds
+  const roundNames = ['First Round','Conf. Semis','Conf. Finals','Finals'];
+  const counts = [8,4,2,1];
+  (p.bracket||[]).forEach((round, ri) => {
+    body += `<div class="section-label">${roundNames[ri]}</div>`;
+    round.forEach((series, si) => {
+      const {top, bottom} = getTeams(ri, si, p);
+      const actual = R?.bracket?.[ri]?.[si];
+      const tn = top ? (TEAMS[top]||top) : 'TBD';
+      const bn = bottom ? (TEAMS[bottom]||bottom) : 'TBD';
+      const wn = series.w ? (TEAMS[series.w]||series.w) : null;
+
+      let winCls = 'pick-winner';
+      if (actual?.w && series.w) {
+        if (series.w === actual.w) winCls = 'pick-correct';
+        else if (series.s === '4-3') winCls = 'pick-partial';
+        else winCls = 'pick-wrong';
+      }
+
+      let rightHtml = wn
+        ? `<span class="${winCls}">${wn}</span><span class="pick-score">${series.s||''}</span>`
+        : '<span class="pick-tbd">—</span>';
+
+      if (actual?.w && series.w) {
+        const pts = ROUND_PTS[ri];
+        let earned = 0;
+        if (series.w === actual.w) {
+          earned += pts;
+          if (series.s && actual.s && matchupAccurate(ri, si, p, R)) {
+            if (series.s === actual.s) earned += 2;
+            else if (Math.abs(totalGames(series.s)-totalGames(actual.s)) <= 1) earned += 1;
+          }
+        } else if (series.s === '4-3' && matchupAccurate(ri, si, p, R)) earned = pts/2;
+        if (earned > 0) rightHtml += `<span class="pts-badge${earned<pts?' partial':''}">${earned%1===0?earned:earned.toFixed(1)}pt</span>`;
+      }
+
+      body += `<div class="pick-row"><span>${tn} vs ${bn}</span><span style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;justify-content:flex-end">${rightHtml}</span></div>`;
+    });
+  });
+
+  // Conf + champion bonuses
+  const resultsSet = R?.bracket?.some(r2 => r2?.some(g => g?.w));
+  if (resultsSet) {
+    for (let conf=0; conf<2; conf++) {
+      const actual = R?.bracket?.[2]?.[conf];
+      const pred   = p.bracket?.[2]?.[conf];
+      if (actual?.w && pred?.w === actual.w) {
+        body += `<div class="bonus-row"><span>Conf. champion bonus (${conf===0?'West':'East'})</span><span class="pts-badge">9pt</span></div>`;
+      }
+    }
+    const af = R?.bracket?.[3]?.[0], pf = p.bracket?.[3]?.[0];
+    if (af?.w && pf?.w === af.w) {
+      body += `<div class="bonus-row"><span>NBA champion bonus</span><span class="pts-badge">12pt</span></div>`;
+    }
+  }
+
+  // MVP
+  body += '<div class="section-label">Finals MVP</div>';
+  const mvpCorrect = R?.mvp && p.finalsMVP &&
+    p.finalsMVP.trim().toLowerCase() === R.mvp.trim().toLowerCase();
+  const mvpCls = p.finalsMVP ? (R?.mvp ? (mvpCorrect ? 'pick-correct' : 'pick-wrong') : 'pick-winner') : 'pick-tbd';
+  const mvpBadge = mvpCorrect ? '<span class="pts-badge">4pt</span>' : '';
+  body += `<div class="pick-row"><span>Prediction</span><span style="display:flex;align-items:center;gap:4px" class="${mvpCls}">${esc(p.finalsMVP||'—')}${mvpBadge}</span></div>`;
+
+  return body;
+}
+
+async function load() {
+  const el = document.getElementById('content');
+  try {
+    const res = await fetch('/api/standings');
+    const { standings, resultsSet, results, showStandings } = await res.json();
+    globalResults = results || {};
+
+    if (!showStandings) {
+      el.innerHTML = `<div class="no-results"><strong>Come back when the playoff starts! 🏀</strong>Standings will be visible once the bracket challenge is open.</div>`;
+      document.getElementById('updated').textContent = '';
+      return;
+    }
+    if (!resultsSet) {
+      el.innerHTML = `<div class="no-results"><strong>No results set yet</strong>Standings will appear here once the admin starts entering game results.</div>`;
+      document.getElementById('updated').textContent = '';
+      return;
+    }
+    if (!standings.length) {
+      el.innerHTML = `<div class="no-results"><strong>No predictions yet</strong></div>`;
+      return;
+    }
+
+    const rankEmoji = ['🥇','🥈','🥉'];
+    const topCls = ['top1','top2','top3'];
+
+    const html = '<div class="leaderboard">' + standings.map((s, i) => {
+      const champ = s.champion ? (TEAMS[s.champion]||s.champion) : '—';
+      const pts = s.score % 1 === 0 ? s.score : s.score.toFixed(1);
+      const rowCls = i < 3 ? topCls[i] : '';
+      const rank = i < 3 ? rankEmoji[i] : `<span class="lb-rank-num">${i+1}</span>`;
+      const detail = renderDetail(s, results);
+      const bodyId = `detail-${i}`;
+      const arrowId = `arrow-${i}`;
+      return `<div class="lb-row ${rowCls}">
+        <div class="lb-header" onclick="toggle('${bodyId}','${arrowId}')">
+          <div class="lb-rank">${rank}</div>
+          <div class="lb-info">
+            <div class="lb-name">${esc(s.name)}</div>
+            <div class="lb-champ">🏆 ${champ}</div>
+          </div>
+          <div class="lb-right">
+            <span class="lb-score${s.score===0?' zero':''}">${pts}</span>
+            <span class="lb-arrow" id="${arrowId}">▾</span>
+          </div>
+        </div>
+        <div class="lb-body" id="${bodyId}">${detail}</div>
+      </div>`;
+    }).join('') + '</div>';
+
+    el.innerHTML = html;
+    document.getElementById('updated').textContent = `Last updated: ${new Date().toLocaleTimeString()}`;
+  } catch {
+    el.innerHTML = `<div class="no-results"><strong>Connection error</strong>Could not load standings.</div>`;
+  }
+}
+
+function toggle(bodyId, arrowId) {
+  document.getElementById(bodyId).classList.toggle('open');
+  document.getElementById(arrowId).classList.toggle('open');
+}
+
+function esc(s) { return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') }
+
+load();
+</script>
+</body>
+</html>

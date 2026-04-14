@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin — NBA Bracket 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0a0a12;--card:#151525;--card2:#1a1a2a;--border:#2a2a40;--text:#eeeef4;--dim:#7878a0;--accent:#f97316;--green:#22c55e;--east:#ef4444;--west:#3b82f6;--gold:#fbbf24}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding:20px}
+.container{max-width:900px;margin:0 auto}
+h1{font-size:1.6rem;font-weight:900;margin-bottom:4px}
+.subtitle{color:var(--dim);font-size:.9rem;margin-bottom:20px}
+
+/* Auth */
+.auth-box{max-width:360px;margin:80px auto;text-align:center;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:40px}
+.auth-box h2{margin-bottom:16px;font-size:1.2rem}
+.auth-box input{width:100%;padding:12px 16px;border:2px solid var(--border);border-radius:10px;background:var(--bg);color:var(--text);font-family:inherit;font-size:1rem;margin-bottom:12px}
+.auth-box input:focus{outline:none;border-color:var(--accent)}
+.auth-box button{width:100%;padding:12px;border:none;border-radius:10px;background:var(--accent);color:#fff;font-family:inherit;font-size:1rem;font-weight:700;cursor:pointer}
+.auth-box .error{color:var(--east);font-size:.85rem;margin-top:8px}
+
+/* Tabs */
+.tabs{display:flex;gap:4px;margin-bottom:20px;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:4px}
+.tab{flex:1;padding:9px;border:none;border-radius:7px;background:transparent;color:var(--dim);font-family:inherit;font-size:.88rem;font-weight:600;cursor:pointer;transition:all .2s}
+.tab.active{background:var(--accent);color:#fff}
+
+/* Predictions tab */
+.count-badge{display:inline-block;padding:6px 16px;border-radius:8px;font-size:.85rem;font-weight:700;background:rgba(249,115,22,.12);color:var(--accent);margin-bottom:16px}
+.entry{background:var(--card);border:1px solid var(--border);border-radius:12px;margin-bottom:10px;overflow:hidden}
+.entry-header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;cursor:pointer}
+.entry-header:hover{background:rgba(255,255,255,.03)}
+.entry-left{display:flex;align-items:center;gap:10px}
+.entry-name{font-weight:700;font-size:.95rem}
+.entry-score{font-size:.9rem;font-weight:800;color:var(--accent);background:rgba(249,115,22,.12);padding:3px 10px;border-radius:6px}
+.entry-score.zero{color:var(--dim);background:transparent}
+.entry-meta{display:flex;gap:10px;align-items:center}
+.entry-champ{font-size:.78rem;font-weight:600;color:var(--gold)}
+.entry-time{font-size:.72rem;color:var(--dim)}
+.del-btn{background:none;border:none;cursor:pointer;font-size:.9rem;opacity:.4;padding:2px 4px;border-radius:4px;transition:opacity .15s}
+.del-btn:hover{opacity:1}
+.entry-body{display:none;padding:0 16px 14px;border-top:1px solid var(--border)}
+.entry-body.open{display:block}
+.section-label{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--dim);margin:12px 0 5px}
+.pick-row{display:flex;justify-content:space-between;align-items:center;padding:3px 0;font-size:.83rem;border-bottom:1px solid rgba(255,255,255,.03)}
+.pick-row:last-child{border-bottom:none}
+.pick-winner{font-weight:700}
+.pick-score{color:var(--dim);margin-left:5px;font-size:.78rem}
+.pick-tbd{color:var(--dim);font-style:italic}
+.pick-correct{color:var(--green)}
+.pick-wrong{color:rgba(239,68,68,.6)}
+.pick-partial{color:var(--gold)}
+.pts-badge{font-size:.72rem;font-weight:700;background:rgba(34,197,94,.12);color:var(--green);padding:1px 6px;border-radius:4px;margin-left:6px}
+.pts-badge.partial{background:rgba(251,191,36,.12);color:var(--gold)}
+.empty{text-align:center;padding:60px 20px;color:var(--dim)}
+.refresh-btn{padding:8px 18px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--text);font-family:inherit;font-size:.83rem;font-weight:600;cursor:pointer;transition:all .2s}
+.refresh-btn:hover{border-color:var(--accent)}
+.settings-bar{display:flex;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:10px 16px;margin-bottom:18px}
+.settings-bar-label{font-size:.88rem;font-weight:600;color:var(--text)}
+.settings-bar-sub{font-size:.75rem;color:var(--dim);margin-top:2px}
+.toggle-wrap{display:flex;align-items:center;gap:8px}
+.toggle-status{font-size:.8rem;font-weight:700}
+.toggle-status.on{color:var(--green)}
+.toggle-status.off{color:var(--dim)}
+.toggle{position:relative;width:44px;height:24px;flex-shrink:0}
+.toggle input{opacity:0;width:0;height:0}
+.toggle-slider{position:absolute;inset:0;background:#333;border-radius:24px;cursor:pointer;transition:.2s}
+.toggle-slider:before{content:'';position:absolute;width:18px;height:18px;left:3px;bottom:3px;background:#fff;border-radius:50%;transition:.2s}
+input:checked+.toggle-slider{background:var(--green)}
+input:checked+.toggle-slider:before{transform:translateX(20px)}
+
+/* Results tab */
+.results-section{background:var(--card);border:1px solid var(--border);border-radius:12px;margin-bottom:14px;overflow:hidden}
+.results-section-hdr{padding:12px 16px;font-weight:700;font-size:.9rem;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px}
+.results-section-hdr.west{color:var(--west)}
+.results-section-hdr.east{color:var(--east)}
+.results-section-hdr.finals{color:var(--gold)}
+.results-section-hdr.playin{color:var(--dim)}
+.result-matchup{padding:10px 16px;border-bottom:1px solid rgba(255,255,255,.04);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.result-matchup:last-child{border-bottom:none}
+.result-label{font-size:.8rem;color:var(--dim);width:160px;flex-shrink:0}
+.result-winner-btns{display:flex;gap:6px;flex:1;flex-wrap:wrap}
+.rw-btn{padding:6px 12px;border:1px solid var(--border);border-radius:7px;background:transparent;color:var(--dim);font-family:inherit;font-size:.8rem;font-weight:600;cursor:pointer;transition:all .15s}
+.rw-btn:hover{border-color:var(--accent);color:var(--text)}
+.rw-btn.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.rw-btn.tbd{cursor:default;opacity:.35}
+.result-score-btns{display:flex;gap:4px}
+.rs-btn{padding:5px 9px;border:1px solid var(--border);border-radius:6px;background:transparent;color:var(--dim);font-family:inherit;font-size:.78rem;font-weight:700;cursor:pointer;transition:all .15s}
+.rs-btn:hover{border-color:var(--accent);color:var(--text)}
+.rs-btn.active{background:var(--card2);border-color:var(--accent);color:var(--accent)}
+.save-results-btn{width:100%;padding:14px;border:none;border-radius:10px;background:var(--green);color:#fff;font-family:inherit;font-size:1rem;font-weight:700;cursor:pointer;margin-top:6px;transition:all .2s}
+.save-results-btn:hover{box-shadow:0 0 20px rgba(34,197,94,.3)}
+.save-status{text-align:center;padding:8px;font-size:.85rem;border-radius:8px;margin-top:8px}
+.save-status.ok{background:rgba(34,197,94,.12);color:var(--green)}
+.save-status.err{background:rgba(239,68,68,.12);color:var(--east)}
+</style>
+</head>
+<body>
+<div class="container">
+  <div id="authView" class="auth-box">
+    <h2>Admin Access</h2>
+    <input type="password" id="keyInput" placeholder="Enter admin key" onkeydown="if(event.key==='Enter')authenticate()">
+    <button onclick="authenticate()">Unlock</button>
+    <div class="error" id="authError"></div>
+  </div>
+  <div id="dashboard" style="display:none">
+    <h1>NBA Bracket 2026 — Admin</h1>
+    <p class="subtitle">Manage predictions and set official results</p>
+    <div class="tabs">
+      <button class="tab active" id="tabPred" onclick="showTab('pred')">Predictions</button>
+      <button class="tab" id="tabRes" onclick="showTab('res')">Set Results</button>
+    </div>
+
+    <!-- Global settings -->
+    <div class="settings-bar">
+      <div>
+        <div class="settings-bar-label">Show Standings to participants</div>
+        <div class="settings-bar-sub">When off, users see "Come back when the playoff starts"</div>
+      </div>
+      <div class="toggle-wrap">
+        <span class="toggle-status off" id="standingsStatus">Off</span>
+        <label class="toggle">
+          <input type="checkbox" id="showStandingsToggle" onchange="saveShowStandings(this.checked)">
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+    </div>
+
+    <!-- Predictions tab -->
+    <div id="panePred">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px">
+        <div class="count-badge" id="countBadge">0 submissions</div>
+        <button class="refresh-btn" onclick="fetchAll()">↺ Refresh</button>
+      </div>
+      <div id="entries"></div>
+    </div>
+
+    <!-- Results tab -->
+    <div id="paneRes" style="display:none">
+      <p style="color:var(--dim);font-size:.85rem;margin-bottom:16px">Enter the official series results. Points are calculated automatically once saved.</p>
+      <div id="resultsForm"></div>
+      <button class="save-results-btn" onclick="saveResults()">Save Results</button>
+      <div class="save-status" id="saveStatus" style="display:none"></div>
+      <button onclick="clearAllResults()" style="width:100%;margin-top:8px;padding:10px;border:1px solid var(--border);border-radius:10px;background:transparent;color:var(--dim);font-family:inherit;font-size:.85rem;font-weight:600;cursor:pointer">Clear All Results</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const TEAMS = {
+  thunder:{name:'Thunder',abbr:'OKC',seed:1,conf:'west'},
+  spurs:{name:'Spurs',abbr:'SAS',seed:2,conf:'west'},
+  nuggets:{name:'Nuggets',abbr:'DEN',seed:3,conf:'west'},
+  lakers:{name:'Lakers',abbr:'LAL',seed:4,conf:'west'},
+  rockets:{name:'Rockets',abbr:'HOU',seed:5,conf:'west'},
+  timberwolves:{name:'Timberwolves',abbr:'MIN',seed:6,conf:'west'},
+  suns:{name:'Suns',abbr:'PHX',seed:7,conf:'west'},
+  trailblazers:{name:'Trail Blazers',abbr:'POR',seed:8,conf:'west'},
+  clippers:{name:'Clippers',abbr:'LAC',seed:9,conf:'west'},
+  warriors:{name:'Warriors',abbr:'GSW',seed:10,conf:'west'},
+  pistons:{name:'Pistons',abbr:'DET',seed:1,conf:'east'},
+  celtics:{name:'Celtics',abbr:'BOS',seed:2,conf:'east'},
+  knicks:{name:'Knicks',abbr:'NYK',seed:3,conf:'east'},
+  cavaliers:{name:'Cavaliers',abbr:'CLE',seed:4,conf:'east'},
+  raptors:{name:'Raptors',abbr:'TOR',seed:5,conf:'east'},
+  hawks:{name:'Hawks',abbr:'ATL',seed:6,conf:'east'},
+  '76ers':{name:'76ers',abbr:'PHI',seed:7,conf:'east'},
+  magic:{name:'Magic',abbr:'ORL',seed:8,conf:'east'},
+  hornets:{name:'Hornets',abbr:'CHA',seed:9,conf:'east'},
+  heat:{name:'Heat',abbr:'MIA',seed:10,conf:'east'},
+};
+
+const FIRST_ROUND = [
+  {top:'thunder',bottomSeed:8,label:'1 vs 8',conf:'west'},
+  {top:'lakers',bottom:'rockets',label:'4 vs 5',conf:'west'},
+  {top:'nuggets',bottom:'timberwolves',label:'3 vs 6',conf:'west'},
+  {top:'spurs',bottomSeed:7,label:'2 vs 7',conf:'west'},
+  {top:'pistons',bottomSeed:8,label:'1 vs 8',conf:'east'},
+  {top:'cavaliers',bottom:'raptors',label:'4 vs 5',conf:'east'},
+  {top:'knicks',bottom:'hawks',label:'3 vs 6',conf:'east'},
+  {top:'celtics',bottomSeed:7,label:'2 vs 7',conf:'east'},
+];
+
+const ROUND_PTS = [2, 3, 5, 7];
+const PI_TEAMS = {
+  west:{'78':['suns','trailblazers'],'910':['clippers','warriors']},
+  east:{'78':['76ers','magic'],'910':['hornets','heat']}
+};
+
+let adminKey = new URLSearchParams(window.location.search).get('key') || '';
+let allPredictions = [];
+function emptyResults() {
+  return {
+    playIn: {west:{'78':null,'910':null,'final':null}, east:{'78':null,'910':null,'final':null}},
+    bracket: [
+      Array.from({length:8}, ()=>({w:null,s:null})),
+      Array.from({length:4}, ()=>({w:null,s:null})),
+      Array.from({length:2}, ()=>({w:null,s:null})),
+      [{w:null,s:null}]
+    ],
+    mvp: null
+  };
+}
+let results = emptyResults();
+
+if (adminKey) { document.getElementById('keyInput').value = adminKey; authenticate(); }
+
+// ── Auth ──
+async function authenticate() {
+  const key = document.getElementById('keyInput').value;
+  try {
+    const res = await fetch(`/api/predictions?key=${encodeURIComponent(key)}`);
+    if (!res.ok) { document.getElementById('authError').textContent = 'Invalid admin key'; return; }
+    adminKey = key;
+    document.getElementById('authView').style.display = 'none';
+    document.getElementById('dashboard').style.display = 'block';
+    allPredictions = await res.json();
+    await fetchResults();
+    await fetchSettings();
+    renderEntries();
+  } catch { document.getElementById('authError').textContent = 'Cannot connect to server'; }
+}
+
+async function fetchAll() {
+  try {
+    const [pr, rr] = await Promise.all([
+      fetch(`/api/predictions?key=${encodeURIComponent(adminKey)}`),
+      fetch('/api/results')
+    ]);
+    if (pr.ok) allPredictions = await pr.json();
+    if (rr.ok) { const r = await rr.json(); if (r && r.bracket) results = r; }
+    await fetchSettings();
+    renderEntries();
+    renderResultsForm();
+  } catch {}
+}
+
+async function fetchSettings() {
+  try {
+    const res = await fetch(`/api/settings?key=${encodeURIComponent(adminKey)}`);
+    if (!res.ok) return;
+    const s = await res.json();
+    const on = !!(s.showStandings);
+    document.getElementById('showStandingsToggle').checked = on;
+    const status = document.getElementById('standingsStatus');
+    status.textContent = on ? 'On' : 'Off';
+    status.className = 'toggle-status ' + (on ? 'on' : 'off');
+  } catch {}
+}
+
+async function saveShowStandings(on) {
+  const status = document.getElementById('standingsStatus');
+  status.textContent = on ? 'On' : 'Off';
+  status.className = 'toggle-status ' + (on ? 'on' : 'off');
+  await fetch(`/api/settings?key=${encodeURIComponent(adminKey)}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ showStandings: on })
+  });
+}
+
+async function fetchResults() {
+  try {
+    const r = await fetch('/api/results');
+    if (r.ok) {
+      const d = await r.json();
+      if (d && d.bracket) {
+        results = emptyResults();
+        // Merge saved data, preserving the properly-sized arrays
+        if (d.playIn) results.playIn = d.playIn;
+        if (d.mvp)    results.mvp = d.mvp;
+        d.bracket.forEach((round, r2) => {
+          round.forEach((game, si) => {
+            if (results.bracket[r2] && results.bracket[r2][si]) {
+              results.bracket[r2][si] = game;
+            }
+          });
+        });
+      }
+    }
+  } catch {}
+  renderResultsForm();
+}
+
+// ── Tabs ──
+function showTab(tab) {
+  document.getElementById('tabPred').classList.toggle('active', tab==='pred');
+  document.getElementById('tabRes').classList.toggle('active', tab==='res');
+  document.getElementById('panePred').style.display = tab==='pred' ? '' : 'none';
+  document.getElementById('paneRes').style.display  = tab==='res'  ? '' : 'none';
+}
+
+// ── Scoring helper ──
+function totalGames(s) { return s ? 4 + parseInt(s.split('-')[1]) : 0; }
+
+// Series length bonus only applies when both teams in the matchup were correctly predicted
+function matchupAccurate(r, si, prediction) {
+  if (r === 0) return true;
+  const a = r === 3 ? 0 : si * 2;
+  const b = r === 3 ? 1 : si * 2 + 1;
+  const predA = prediction.bracket?.[r-1]?.[a]?.w;
+  const predB = prediction.bracket?.[r-1]?.[b]?.w;
+  const actA  = results.bracket?.[r-1]?.[a]?.w;
+  const actB  = results.bracket?.[r-1]?.[b]?.w;
+  return !!(predA && predB && actA && actB && predA === actA && predB === actB);
+}
+
+function calcScore(prediction) {
+  if (!results?.bracket?.length) return 0;
+  let score = 0;
+  const counts = [8,4,2,1];
+  // Play-in: 1pt each
+  ['west','east'].forEach(conf => {
+    ['78','910','final'].forEach(game => {
+      const pred = prediction.playIn?.[conf]?.[game];
+      const actual = results.playIn?.[conf]?.[game];
+      if (pred && actual && pred === actual) score += 1;
+    });
+  });
+  // Bracket
+  for (let r=0; r<4; r++) {
+    for (let si=0; si<counts[r]; si++) {
+      const pred   = prediction.bracket?.[r]?.[si];
+      const actual = results.bracket?.[r]?.[si];
+      if (!actual?.w || !pred?.w) continue;
+      const pts = ROUND_PTS[r];
+      if (pred.w === actual.w) {
+        score += pts;
+        if (pred.s && actual.s && matchupAccurate(r, si, prediction)) {
+          if (pred.s === actual.s) score += 2;
+          else if (Math.abs(totalGames(pred.s) - totalGames(actual.s)) <= 1) score += 1;
+        }
+      } else if (pred.s === '4-3' && matchupAccurate(r, si, prediction)) {
+        score += pts / 2;
+      }
+    }
+  }
+  for (let conf=0; conf<2; conf++) {
+    const actual = results.bracket?.[2]?.[conf];
+    const pred   = prediction.bracket?.[2]?.[conf];
+    if (actual?.w && pred?.w === actual.w) score += 9;
+  }
+  const af = results.bracket?.[3]?.[0];
+  const pf = prediction.bracket?.[3]?.[0];
+  if (af?.w && pf?.w === af.w) score += 12;
+  // MVP: 4pts
+  if (results.mvp && prediction.finalsMVP) {
+    if (prediction.finalsMVP.trim().toLowerCase() === results.mvp.trim().toLowerCase()) score += 4;
+  }
+  return score;
+}
+
+function seriesResult(pred, actual) {
+  // returns: 'correct','wrong','partial',null
+  if (!actual?.w || !pred?.w) return null;
+  if (pred.w === actual.w) {
+    if (pred.s === actual.s) return 'exact';
+    if (pred.s && actual.s && Math.abs(totalGames(pred.s)-totalGames(actual.s))<=1) return 'close';
+    return 'correct';
+  }
+  if (pred.s === '4-3') return 'partial';
+  return 'wrong';
+}
+
+function seriesPts(pred, actual) {
+  if (!actual?.w || !pred?.w) return null;
+  const pts = ROUND_PTS; // will be indexed by round — handled at call site
+  return null; // computed at call site
+}
+
+// ── Predictions tab ──
+function getTeams(round, si, p) {
+  if (round === 0) {
+    const m = FIRST_ROUND[si];
+    let bottom = m.bottom || null;
+    const conf = si < 4 ? 'west' : 'east';
+    if (m.bottomSeed === 7) bottom = p.playIn?.[conf]?.['78'] || null;
+    if (m.bottomSeed === 8) bottom = p.playIn?.[conf]?.['final'] || null;
+    return { top: m.top, bottom };
+  }
+  let a, b;
+  if (round === 3) { a=0; b=1; }
+  else { a=si*2; b=si*2+1; }
+  return { top: p.bracket?.[round-1]?.[a]?.w||null, bottom: p.bracket?.[round-1]?.[b]?.w||null };
+}
+
+function getActualTeams(round, si) {
+  if (round === 0) {
+    const m = FIRST_ROUND[si];
+    let bottom = m.bottom || null;
+    const conf = si < 4 ? 'west' : 'east';
+    if (m.bottomSeed === 7) bottom = results.playIn?.[conf]?.['78'] || null;
+    if (m.bottomSeed === 8) bottom = results.playIn?.[conf]?.['final'] || null;
+    return { top: m.top, bottom };
+  }
+  let a, b;
+  if (round === 3) { a=0; b=1; }
+  else { a=si*2; b=si*2+1; }
+  return { top: results.bracket?.[round-1]?.[a]?.w||null, bottom: results.bracket?.[round-1]?.[b]?.w||null };
+}
+
+function renderEntries() {
+  const resultsSet = results?.bracket?.some(r => r.some(g => g.w));
+  document.getElementById('countBadge').textContent = `${allPredictions.length} submission${allPredictions.length !== 1 ? 's' : ''}`;
+  const el = document.getElementById('entries');
+  if (!allPredictions.length) { el.innerHTML = '<div class="empty">No predictions submitted yet</div>'; return; }
+
+  // Sort by score desc
+  const sorted = [...allPredictions].map(p => ({...p, _score: calcScore(p)})).sort((a,b) => b._score - a._score);
+
+  el.innerHTML = sorted.map((p, rank) => {
+    const score = p._score;
+    const champ = p.bracket?.[3]?.[0]?.w;
+    const champName = champ ? (TEAMS[champ]?.name||champ) : 'TBD';
+    const time = p.submittedAt ? new Date(p.submittedAt).toLocaleString() : '';
+
+    let body = '';
+
+    // Play-In
+    body += '<div class="section-label">Play-In</div>';
+    ['west','east'].forEach(conf => {
+      ['78','910','final'].forEach(g => {
+        const w = p.playIn?.[conf]?.[g];
+        const actual = results?.playIn?.[conf]?.[g];
+        const gl = g==='78'?`${conf[0].toUpperCase()} 7v8`:g==='910'?`${conf[0].toUpperCase()} 9v10`:`${conf[0].toUpperCase()} 8th`;
+        let cls = 'pick-tbd', label = '—', badge = '';
+        if (w) {
+          const correct = actual && w === actual;
+          cls = actual ? (correct ? 'pick-correct' : 'pick-wrong') : 'pick-winner';
+          label = TEAMS[w]?.name||w;
+          if (correct) badge = '<span class="pts-badge">1pt</span>';
+        }
+        body += `<div class="pick-row"><span>${gl}</span><span style="display:flex;align-items:center;gap:4px" class="${cls}">${label}${badge}</span></div>`;
+      });
+    });
+
+    // Bracket
+    const roundNames = ['First Round','Conf. Semis','Conf. Finals','Finals'];
+    const counts = [8,4,2,1];
+    let totalPts = 0;
+    (p.bracket||[]).forEach((round, ri) => {
+      body += `<div class="section-label">${roundNames[ri]}</div>`;
+      round.forEach((series, si) => {
+        const {top,bottom} = getTeams(ri, si, p);
+        const actual = results.bracket?.[ri]?.[si];
+        const tn = top ? (TEAMS[top]?.name||top) : 'TBD';
+        const bn = bottom ? (TEAMS[bottom]?.name||bottom) : 'TBD';
+        const wn = series.w ? (TEAMS[series.w]?.name||series.w) : null;
+        const res2 = seriesResult(series, actual);
+        let rightHtml = wn
+          ? `<span class="${res2==='wrong'?'pick-wrong':res2==='partial'?'pick-partial':'pick-winner'}">${wn}</span><span class="pick-score">${series.s||''}</span>`
+          : '<span class="pick-tbd">—</span>';
+        // Points badge
+        if (actual?.w && series.w) {
+          const pts = ROUND_PTS[ri];
+          let earned = 0;
+          if (series.w === actual.w) {
+            earned += pts;
+            if (series.s && actual.s && matchupAccurate(ri, si, p)) {
+              if (series.s === actual.s) earned += 2;
+              else if (Math.abs(totalGames(series.s)-totalGames(actual.s))<=1) earned += 1;
+            }
+          } else if (series.s === '4-3' && matchupAccurate(ri, si, p)) earned = pts/2;
+          if (earned > 0) rightHtml += `<span class="pts-badge${earned<ROUND_PTS[ri]?' partial':''}">${earned%1===0?earned:earned.toFixed(1)}pt</span>`;
+        }
+        body += `<div class="pick-row"><span>${tn} vs ${bn}</span><span style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;justify-content:flex-end">${rightHtml}</span></div>`;
+      });
+    });
+
+    // Conf champion bonus
+    if (resultsSet) {
+      for (let conf=0; conf<2; conf++) {
+        const actual = results.bracket?.[2]?.[conf];
+        const pred2  = p.bracket?.[2]?.[conf];
+        if (actual?.w && pred2?.w === actual.w) {
+          body += `<div class="pick-row" style="color:var(--gold)"><span>Conf. champion bonus (${conf===0?'West':'East'})</span><span class="pts-badge">9pt</span></div>`;
+        }
+      }
+      const af = results.bracket?.[3]?.[0]; const pf = p.bracket?.[3]?.[0];
+      if (af?.w && pf?.w === af.w) {
+        body += `<div class="pick-row" style="color:var(--gold)"><span>NBA champion bonus</span><span class="pts-badge">12pt</span></div>`;
+      }
+    }
+
+    // MVP
+    body += `<div class="section-label">Finals MVP</div>`;
+    const mvpCorrect = results.mvp && p.finalsMVP &&
+      p.finalsMVP.trim().toLowerCase() === results.mvp.trim().toLowerCase();
+    const mvpCls = p.finalsMVP ? (results.mvp ? (mvpCorrect ? 'pick-correct' : 'pick-wrong') : 'pick-winner') : 'pick-tbd';
+    const mvpBadge = mvpCorrect ? '<span class="pts-badge">4pt</span>' : '';
+    body += `<div class="pick-row"><span>Prediction</span><span style="display:flex;align-items:center;gap:4px" class="${mvpCls}">${esc(p.finalsMVP||'—')}${mvpBadge}</span></div>`;
+
+    const rankEmoji = rank===0?'🥇':rank===1?'🥈':rank===2?'🥉':`${rank+1}.`;
+    return `<div class="entry">
+      <div class="entry-header" onclick="this.nextElementSibling.classList.toggle('open')">
+        <div class="entry-left">
+          <span style="font-size:.85rem;color:var(--dim);font-weight:700;width:28px">${rankEmoji}</span>
+          <span class="entry-name">${esc(p.playerName)}</span>
+          <span class="entry-score${score===0?' zero':''}">${score%1===0?score:score.toFixed(1)} pts</span>
+        </div>
+        <div class="entry-meta">
+          <span class="entry-champ">🏆 ${champName}</span>
+          <span class="entry-time">${time}</span>
+          <button class="del-btn" onclick="event.stopPropagation();deletePrediction('${esc(p.playerName)}')" title="Delete">🗑</button>
+        </div>
+      </div>
+      <div class="entry-body">${body}</div>
+    </div>`;
+  }).join('');
+}
+
+// ── Results entry tab ──
+function renderResultsForm() {
+  const el = document.getElementById('resultsForm');
+  if (!el) return;
+  let html = '';
+
+  // Play-In
+  html += resultsSection('Play-In', 'playin', () => {
+    let s = '';
+    ['west','east'].forEach(conf => {
+      const lb = conf==='west'?'West':'East';
+      ['78','910','final'].forEach(game => {
+        let teams;
+        if (game === 'final') {
+          const loser78Key = PI_TEAMS[conf]['78'].find(t => t !== results.playIn?.[conf]?.['78']);
+          const win910 = results.playIn?.[conf]?.['910'];
+          teams = [loser78Key, win910].filter(Boolean);
+          if (teams.length < 2) teams = null;
+        } else {
+          teams = PI_TEAMS[conf][game];
+        }
+        const lbl = game==='78'?`${lb} 7v8`:game==='910'?`${lb} 9v10`:`${lb} 8th Seed`;
+        const cur = results.playIn?.[conf]?.[game];
+        s += `<div class="result-matchup">
+          <div class="result-label">${lbl}</div>
+          <div class="result-winner-btns">`;
+        if (teams) {
+          teams.forEach(t => {
+            if (!t) return;
+            const active = cur === t ? ' active' : '';
+            s += `<button class="rw-btn${active}" onclick="setPIResult('${conf}','${game}','${t}')">${TEAMS[t]?.name||t}</button>`;
+          });
+          if (cur) s += `<button class="rw-btn" style="font-size:.7rem;padding:4px 8px" onclick="setPIResult('${conf}','${game}',null)">✕</button>`;
+        } else {
+          s += `<span class="rw-btn tbd">Pick 7v8 and 9v10 first</span>`;
+        }
+        s += `</div></div>`;
+      });
+    });
+    return s;
+  });
+
+  // Bracket rounds
+  const roundNames = ['First Round','Conference Semifinals','Conference Finals','NBA Finals'];
+  const roundConf = ['west','east','',''];
+  const counts = [8,4,2,1];
+
+  for (let r=0; r<4; r++) {
+    for (let confGroup=0; confGroup < (r<3?2:1); confGroup++) {
+      const startSi = r===0 ? confGroup*4 : r===1 ? confGroup*2 : r===2 ? confGroup : 0;
+      const endSi   = r===0 ? startSi+4  : r===1 ? startSi+2  : startSi+1;
+      const conf = r<3 ? (confGroup===0?'west':'east') : '';
+      const confLabel = conf ? ` — ${conf==='west'?'West':'East'}` : '';
+      const confCls = conf==='west'?'west':conf==='east'?'east':'finals';
+
+      html += resultsSection(`${roundNames[r]}${confLabel}`, confCls, () => {
+        let s = '';
+        for (let si=startSi; si<endSi; si++) {
+          const {top, bottom} = getActualTeams(r, si);
+          const cur = results.bracket?.[r]?.[si] || {w:null,s:null};
+          const tn = top ? (TEAMS[top]?.abbr||top) : '?';
+          const bn = bottom ? (TEAMS[bottom]?.abbr||bottom) : '?';
+          const lbl = top&&bottom ? `${tn} vs ${bn}` : r===0?FIRST_ROUND[si].label:`Game ${si+1}`;
+          s += `<div class="result-matchup">
+            <div class="result-label">${lbl}</div>
+            <div class="result-winner-btns">`;
+          if (top) s += `<button class="rw-btn${cur.w===top?' active':''}" onclick="setResult(${r},${si},'${top}')">${TEAMS[top]?.name||top}</button>`;
+          if (bottom) s += `<button class="rw-btn${cur.w===bottom?' active':''}" onclick="setResult(${r},${si},'${bottom}')">${TEAMS[bottom]?.name||bottom}</button>`;
+          if (!top && !bottom) s += `<span class="rw-btn tbd">Set previous round first</span>`;
+          if (cur.w) s += `<button class="rw-btn" style="font-size:.7rem;padding:4px 8px" onclick="setResult(${r},${si},null)">✕</button>`;
+          s += `</div>`;
+          if (cur.w) {
+            s += `<div class="result-score-btns">`;
+            ['4-0','4-1','4-2','4-3'].forEach(sc => {
+              s += `<button class="rs-btn${cur.s===sc?' active':''}" onclick="setResultScore(${r},${si},'${sc}')">${sc}</button>`;
+            });
+            s += `</div>`;
+          }
+          s += `</div>`;
+        }
+        return s;
+      });
+    }
+  }
+
+  // Finals MVP
+  const mvpPicks = [...new Set(
+    allPredictions.map(p => p.finalsMVP?.trim()).filter(Boolean)
+  )].sort();
+  html += resultsSection('Finals MVP', 'finals', () => {
+    let s = '<div class="result-matchup" style="flex-wrap:wrap;gap:8px">';
+    s += '<div class="result-label">Actual MVP</div><div class="result-winner-btns" style="flex-wrap:wrap">';
+    if (mvpPicks.length) {
+      mvpPicks.forEach(name => {
+        const active = results.mvp?.trim().toLowerCase() === name.toLowerCase() ? ' active' : '';
+        s += `<button class="rw-btn${active}" onclick="setMVP('${name.replace(/'/g,"\\'")}')">${esc(name)}</button>`;
+      });
+    } else {
+      s += `<span style="color:var(--dim);font-size:.82rem">No MVP predictions submitted yet</span>`;
+    }
+    if (results.mvp) s += `<button class="rw-btn" style="font-size:.7rem;padding:4px 8px" onclick="setMVP(null)">✕ Clear</button>`;
+    s += '</div></div>';
+    if (results.mvp) s += `<div style="padding:4px 16px 10px;font-size:.8rem;color:var(--green)">Selected: <strong>${esc(results.mvp)}</strong></div>`;
+    return s;
+  });
+
+  el.innerHTML = html;
+}
+
+function resultsSection(title, cls, contentFn) {
+  return `<div class="results-section">
+    <div class="results-section-hdr ${cls}">${title}</div>
+    ${contentFn()}
+  </div>`;
+}
+
+function ensureBracket() {
+  // Ensure inner arrays have the right number of slots (the root bug fix)
+  const counts = [8,4,2,1];
+  if (!results.bracket) results.bracket = [];
+  while (results.bracket.length < 4) results.bracket.push([]);
+  counts.forEach((count, r) => {
+    while (results.bracket[r].length < count) results.bracket[r].push({w:null,s:null});
+  });
+  if (!results.playIn) results.playIn = {west:{'78':null,'910':null,'final':null},east:{'78':null,'910':null,'final':null}};
+}
+
+function setPIResult(conf, game, team) {
+  ensureBracket();
+  results.playIn[conf][game] = team;
+  // Clear 8th seed game if deps change
+  if (game === '78' || game === '910') results.playIn[conf]['final'] = null;
+  // Cascade: clear R1 slots that depend on play-in
+  const o = conf==='west' ? 0 : 4;
+  [o, o+3].forEach(si => {
+    results.bracket[0][si] = {w:null,s:null};
+    cascadeClear(0, si);
+  });
+  renderResultsForm();
+  renderEntries();
+}
+
+function setResult(round, si, team) {
+  ensureBracket();
+  const old = results.bracket[round][si].w;
+  results.bracket[round][si] = {w: team, s: team ? (results.bracket[round][si].s || null) : null};
+  if (old !== team) cascadeClear(round, si);
+  renderResultsForm();
+  renderEntries();
+}
+
+function setResultScore(round, si, sc) {
+  ensureBracket();
+  results.bracket[round][si].s = sc;
+  renderResultsForm();
+  renderEntries();
+}
+
+function cascadeClear(round, si) {
+  if (round >= 3) return;
+  const nr = round + 1;
+  const ns = round === 2 ? 0 : Math.floor(si / 2);
+  results.bracket[nr][ns] = {w:null,s:null};
+  cascadeClear(nr, ns);
+}
+
+function setMVP(name) {
+  results.mvp = name;
+  renderResultsForm();
+  renderEntries();
+}
+
+async function deletePrediction(name) {
+  if (!confirm(`Delete prediction for "${name}"?`)) return;
+  await fetch(`/api/predictions/${encodeURIComponent(name)}?key=${encodeURIComponent(adminKey)}`, { method: 'DELETE' });
+  allPredictions = allPredictions.filter(p => p.playerName !== name);
+  renderEntries();
+}
+
+async function clearAllResults() {
+  if (!confirm('Clear ALL results? This will reset all scores.')) return;
+  results = emptyResults();
+  renderResultsForm();
+  renderEntries();
+  // Save cleared state to server
+  await fetch(`/api/results?key=${encodeURIComponent(adminKey)}`, {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify(results)
+  });
+}
+
+async function saveResults() {
+  const st = document.getElementById('saveStatus');
+  st.style.display = '';
+  try {
+    const res = await fetch(`/api/results?key=${encodeURIComponent(adminKey)}`, {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify(results)
+    });
+    if (res.ok) {
+      st.className = 'save-status ok';
+      st.textContent = 'Results saved! Scores updated.';
+      renderEntries();
+    } else {
+      st.className = 'save-status err';
+      st.textContent = 'Failed to save.';
+    }
+  } catch {
+    st.className = 'save-status err';
+    st.textContent = 'Connection error.';
+  }
+  setTimeout(() => { st.style.display='none'; }, 3000);
+}
+
+function esc(s) { return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') }
+</script>
+</body>
+</html>

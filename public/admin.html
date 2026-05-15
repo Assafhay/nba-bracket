@@ -29,15 +29,16 @@ h1{font-size:1.6rem;font-weight:900;margin-bottom:4px}
 /* Predictions tab */
 .count-badge{display:inline-block;padding:6px 16px;border-radius:8px;font-size:.85rem;font-weight:700;background:rgba(249,115,22,.12);color:var(--accent);margin-bottom:16px}
 .entry{background:var(--card);border:1px solid var(--border);border-radius:12px;margin-bottom:10px;overflow:hidden}
-.entry-header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;cursor:pointer}
+.entry-header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;cursor:pointer;gap:16px}
 .entry-header:hover{background:rgba(255,255,255,.03)}
-.entry-left{display:flex;align-items:center;gap:10px}
-.entry-name{font-weight:700;font-size:.95rem}
+.entry-left{display:flex;align-items:center;gap:10px;min-width:0}
+.entry-name{font-weight:700;font-size:.95rem;white-space:nowrap}
 .entry-score{font-size:.9rem;font-weight:800;color:var(--accent);background:rgba(249,115,22,.12);padding:3px 10px;border-radius:6px}
 .entry-score.zero{color:var(--dim);background:transparent}
-.entry-meta{display:flex;gap:10px;align-items:center}
-.entry-champ{font-size:.78rem;font-weight:600;color:var(--gold)}
-.entry-time{font-size:.72rem;color:var(--dim)}
+.entry-meta{display:flex;gap:10px;align-items:center;flex-shrink:0;white-space:nowrap}
+.entry-champ{font-size:.78rem;font-weight:600;color:var(--gold);white-space:nowrap}
+.entry-time{font-size:.72rem;color:var(--dim);white-space:nowrap}
+@media(max-width:500px){.entry-time{display:none}}
 .del-btn{background:none;border:none;cursor:pointer;font-size:.9rem;opacity:.4;padding:2px 4px;border-radius:4px;transition:opacity .15s}
 .del-btn:hover{opacity:1}
 .entry-body{display:none;padding:0 16px 14px;border-top:1px solid var(--border)}
@@ -89,11 +90,43 @@ input:checked+.toggle-slider:before{transform:translateX(20px)}
 .rs-btn{padding:5px 9px;border:1px solid var(--border);border-radius:6px;background:transparent;color:var(--dim);font-family:inherit;font-size:.78rem;font-weight:700;cursor:pointer;transition:all .15s}
 .rs-btn:hover{border-color:var(--accent);color:var(--text)}
 .rs-btn.active{background:var(--card2);border-color:var(--accent);color:var(--accent)}
+.progress-row{display:flex;align-items:center;gap:8px;padding:6px 0 2px 0;font-size:.78rem;flex-wrap:wrap}
+.progress-row .lbl{color:var(--dim);font-size:.7rem;text-transform:uppercase;letter-spacing:.3px;font-weight:700}
+.progress-stepper{display:flex;align-items:center;gap:4px;background:var(--card2);border:1px solid var(--border);border-radius:6px;padding:2px 4px}
+.progress-stepper .ps-team{font-size:.75rem;font-weight:700;padding:0 6px;color:var(--text)}
+.progress-stepper .ps-btn{width:22px;height:22px;border:none;border-radius:4px;background:transparent;color:var(--dim);font-size:.9rem;font-weight:700;cursor:pointer;line-height:1}
+.progress-stepper .ps-btn:hover{background:var(--border);color:var(--text)}
+.progress-stepper .ps-val{width:18px;text-align:center;font-weight:800;font-size:.85rem;color:var(--accent)}
+.progress-dash{color:var(--dim);font-weight:700}
 .save-results-btn{width:100%;padding:14px;border:none;border-radius:10px;background:var(--green);color:#fff;font-family:inherit;font-size:1rem;font-weight:700;cursor:pointer;margin-top:6px;transition:all .2s}
 .save-results-btn:hover{box-shadow:0 0 20px rgba(34,197,94,.3)}
 .save-status{text-align:center;padding:8px;font-size:.85rem;border-radius:8px;margin-top:8px}
 .save-status.ok{background:rgba(34,197,94,.12);color:var(--green)}
 .save-status.err{background:rgba(239,68,68,.12);color:var(--east)}
+
+/* Change modal */
+.modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;z-index:100;padding:20px}
+.modal{background:var(--card);border:1px solid var(--border);border-radius:14px;max-width:520px;width:100%;max-height:80vh;display:flex;flex-direction:column;overflow:hidden}
+.modal-hdr{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.modal-hdr h3{font-size:1.05rem;font-weight:800}
+.modal-hdr .count{font-size:.78rem;color:var(--dim);font-weight:600;margin-top:2px}
+.modal-close{background:none;border:none;color:var(--dim);font-size:1.3rem;cursor:pointer;line-height:1;padding:4px 8px;border-radius:6px}
+.modal-close:hover{background:rgba(255,255,255,.05);color:var(--text)}
+.modal-body{flex:1;overflow-y:auto;padding:10px 20px}
+.modal-body .no-changes{color:var(--dim);text-align:center;padding:30px 0;font-size:.9rem}
+.diff-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.04);font-size:.85rem;gap:12px}
+.diff-row:last-child{border-bottom:none}
+.diff-name{font-weight:700;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.diff-cols{display:flex;gap:10px;flex-shrink:0}
+.diff-col{display:flex;align-items:baseline;gap:4px}
+.diff-col .lbl{font-size:.68rem;color:var(--dim);font-weight:600;text-transform:uppercase;letter-spacing:.3px}
+.diff-vals{font-size:.82rem;font-weight:700;color:var(--dim)}
+.diff-vals .to{color:var(--text)}
+.diff-delta{font-size:.78rem;font-weight:800;padding:1px 6px;border-radius:5px}
+.diff-delta.up{background:rgba(34,197,94,.12);color:var(--green)}
+.diff-delta.down{background:rgba(239,68,68,.12);color:var(--east)}
+.modal-footer{padding:12px 20px;border-top:1px solid var(--border);display:flex;justify-content:flex-end}
+.modal-footer button{padding:8px 18px;border:none;border-radius:8px;background:var(--accent);color:#fff;font-family:inherit;font-weight:700;font-size:.85rem;cursor:pointer}
 </style>
 </head>
 <body>
@@ -126,12 +159,28 @@ input:checked+.toggle-slider:before{transform:translateX(20px)}
         </label>
       </div>
     </div>
+    <div class="settings-bar" style="margin-top:10px">
+      <div>
+        <div class="settings-bar-label">Lock Predictions</div>
+        <div class="settings-bar-sub">When on, new visitors are redirected to standings and submissions are blocked</div>
+      </div>
+      <div class="toggle-wrap">
+        <span class="toggle-status off" id="lockStatus">Off</span>
+        <label class="toggle">
+          <input type="checkbox" id="lockToggle" onchange="saveLockPredictions(this.checked)">
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+    </div>
 
     <!-- Predictions tab -->
     <div id="panePred">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px">
         <div class="count-badge" id="countBadge">0 submissions</div>
-        <button class="refresh-btn" onclick="fetchAll()">↺ Refresh</button>
+        <div style="display:flex;gap:8px">
+          <button class="refresh-btn" onclick="exportCSV()">⬇ Export CSV</button>
+          <button class="refresh-btn" onclick="fetchAll()">↺ Refresh</button>
+        </div>
       </div>
       <div id="entries"></div>
     </div>
@@ -190,16 +239,18 @@ const PI_TEAMS = {
 
 let adminKey = new URLSearchParams(window.location.search).get('key') || '';
 let allPredictions = [];
+function emptySlot() { return {w:null, s:null, progress:{top:0, bottom:0}}; }
 function emptyResults() {
   return {
     playIn: {west:{'78':null,'910':null,'final':null}, east:{'78':null,'910':null,'final':null}},
     bracket: [
-      Array.from({length:8}, ()=>({w:null,s:null})),
-      Array.from({length:4}, ()=>({w:null,s:null})),
-      Array.from({length:2}, ()=>({w:null,s:null})),
-      [{w:null,s:null}]
+      Array.from({length:8}, emptySlot),
+      Array.from({length:4}, emptySlot),
+      Array.from({length:2}, emptySlot),
+      [emptySlot()]
     ],
-    mvp: null
+    mvp: null,
+    cfMVP: {west: null, east: null}
   };
 }
 let results = emptyResults();
@@ -241,11 +292,18 @@ async function fetchSettings() {
     const res = await fetch(`/api/settings?key=${encodeURIComponent(adminKey)}`);
     if (!res.ok) return;
     const s = await res.json();
-    const on = !!(s.showStandings);
-    document.getElementById('showStandingsToggle').checked = on;
-    const status = document.getElementById('standingsStatus');
-    status.textContent = on ? 'On' : 'Off';
-    status.className = 'toggle-status ' + (on ? 'on' : 'off');
+
+    const standings = !!(s.showStandings);
+    document.getElementById('showStandingsToggle').checked = standings;
+    const ss = document.getElementById('standingsStatus');
+    ss.textContent = standings ? 'On' : 'Off';
+    ss.className = 'toggle-status ' + (standings ? 'on' : 'off');
+
+    const locked = !!(s.lockPredictions);
+    document.getElementById('lockToggle').checked = locked;
+    const ls = document.getElementById('lockStatus');
+    ls.textContent = locked ? 'On' : 'Off';
+    ls.className = 'toggle-status ' + (locked ? 'on' : 'off');
   } catch {}
 }
 
@@ -254,9 +312,18 @@ async function saveShowStandings(on) {
   status.textContent = on ? 'On' : 'Off';
   status.className = 'toggle-status ' + (on ? 'on' : 'off');
   await fetch(`/api/settings?key=${encodeURIComponent(adminKey)}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ showStandings: on })
+  });
+}
+
+async function saveLockPredictions(on) {
+  const status = document.getElementById('lockStatus');
+  status.textContent = on ? 'On' : 'Off';
+  status.className = 'toggle-status ' + (on ? 'on' : 'off');
+  await fetch(`/api/settings?key=${encodeURIComponent(adminKey)}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ lockPredictions: on })
   });
 }
 
@@ -296,7 +363,15 @@ function totalGames(s) { return s ? 4 + parseInt(s.split('-')[1]) : 0; }
 
 // Series length bonus only applies when both teams in the matchup were correctly predicted
 function matchupAccurate(r, si, prediction) {
-  if (r === 0) return true;
+  if (r === 0) {
+    const m = FIRST_ROUND[si];
+    if (!m.bottomSeed) return true; // fixed matchup
+    const conf    = si < 4 ? 'west' : 'east';
+    const gameKey = m.bottomSeed === 7 ? '78' : 'final';
+    const actualPI = results.playIn?.[conf]?.[gameKey];
+    const predPI   = prediction.playIn?.[conf]?.[gameKey];
+    return !!(actualPI && predPI && actualPI === predPI);
+  }
   const a = r === 3 ? 0 : si * 2;
   const b = r === 3 ? 1 : si * 2 + 1;
   const predA = prediction.bracket?.[r-1]?.[a]?.w;
@@ -331,7 +406,7 @@ function calcScore(prediction) {
           if (pred.s === actual.s) score += 2;
           else if (Math.abs(totalGames(pred.s) - totalGames(actual.s)) <= 1) score += 1;
         }
-      } else if (pred.s === '4-3' && matchupAccurate(r, si, prediction)) {
+      } else if (pred.s === '4-3' && actual.s === '4-3' && matchupAccurate(r, si, prediction)) {
         score += pts / 2;
       }
     }
@@ -344,10 +419,148 @@ function calcScore(prediction) {
   const af = results.bracket?.[3]?.[0];
   const pf = prediction.bracket?.[3]?.[0];
   if (af?.w && pf?.w === af.w) score += 12;
-  // MVP: 4pts
+  // CF MVP: 3pts each
+  ['west','east'].forEach(conf => {
+    const pred   = prediction.cfMVP?.[conf];
+    const actual = results.cfMVP?.[conf];
+    if (pred && actual && pred.trim().toLowerCase() === actual.trim().toLowerCase()) score += 3;
+  });
+  // Finals MVP: 4pts
   if (results.mvp && prediction.finalsMVP) {
     if (prediction.finalsMVP.trim().toLowerCase() === results.mvp.trim().toLowerCase()) score += 4;
   }
+  return score;
+}
+
+function isTeamEliminated(team, r, si) {
+  if (r === 0) {
+    const m = FIRST_ROUND[si];
+    if (m.bottomSeed && team !== m.top) {
+      const conf = si < 4 ? 'west' : 'east';
+      const gameKey = m.bottomSeed === 7 ? '78' : 'final';
+      const actual = results.playIn?.[conf]?.[gameKey];
+      if (actual && actual !== team) return true;
+    }
+  }
+  const counts = [8,4,2,1];
+  for (let rr = 0; rr < 4; rr++) {
+    for (let ss = 0; ss < counts[rr]; ss++) {
+      const actual = results.bracket?.[rr]?.[ss];
+      if (!actual?.w || actual.w === team) continue;
+      let teamA, teamB;
+      if (rr === 0) {
+        const m = FIRST_ROUND[ss]; teamA = m.top;
+        const conf = ss < 4 ? 'west' : 'east';
+        if (m.bottomSeed===7) teamB = results.playIn?.[conf]?.['78']||null;
+        else if (m.bottomSeed===8) teamB = results.playIn?.[conf]?.['final']||null;
+        else teamB = m.bottom;
+      } else {
+        const a = rr===3?0:ss*2, b = rr===3?1:ss*2+1;
+        teamA = results.bracket?.[rr-1]?.[a]?.w;
+        teamB = results.bracket?.[rr-1]?.[b]?.w;
+      }
+      if (team===teamA || team===teamB) return true;
+    }
+  }
+  return false;
+}
+
+function couldMatchupBeAccurate(r, si, prediction) {
+  if (r === 0) {
+    const m = FIRST_ROUND[si];
+    if (!m.bottomSeed) return true;
+    const conf = si < 4 ? 'west' : 'east';
+    const gameKey = m.bottomSeed === 7 ? '78' : 'final';
+    const actual = results.playIn?.[conf]?.[gameKey];
+    if (!actual) return true;
+    return actual === prediction.playIn?.[conf]?.[gameKey];
+  }
+  const a = r===3?0:si*2, b = r===3?1:si*2+1;
+  const actA = results.bracket?.[r-1]?.[a]?.w;
+  const actB = results.bracket?.[r-1]?.[b]?.w;
+  if (!actA || !actB) return true;
+  return prediction.bracket?.[r-1]?.[a]?.w===actA && prediction.bracket?.[r-1]?.[b]?.w===actB;
+}
+
+function getPredMatchupTeams(r, si, prediction) {
+  if (r === 0) {
+    const m = FIRST_ROUND[si];
+    let bottom = m.bottom || null;
+    const conf = si < 4 ? 'west' : 'east';
+    if (m.bottomSeed === 7) bottom = prediction.playIn?.[conf]?.['78']    || null;
+    if (m.bottomSeed === 8) bottom = prediction.playIn?.[conf]?.['final'] || null;
+    return { top: m.top, bottom };
+  }
+  const a = r === 3 ? 0 : si * 2;
+  const b = r === 3 ? 1 : si * 2 + 1;
+  return {
+    top:    prediction.bracket?.[r-1]?.[a]?.w || null,
+    bottom: prediction.bracket?.[r-1]?.[b]?.w || null,
+  };
+}
+
+function maxInProgressSeriesPts(r, si, prediction) {
+  const pred = prediction.bracket?.[r]?.[si];
+  if (!pred?.w) return 0;
+  if (isTeamEliminated(pred.w, r, si)) return 0;
+  const pts = ROUND_PTS[r];
+  if (!couldMatchupBeAccurate(r, si, prediction)) return pts;
+
+  const actual = results.bracket?.[r]?.[si];
+  const prog = actual?.progress || { top: 0, bottom: 0 };
+  const topWins = +prog.top || 0;
+  const botWins = +prog.bottom || 0;
+  const { top, bottom } = getPredMatchupTeams(r, si, prediction);
+  const pw = pred.w === top ? topWins : botWins;
+  const pl = pred.w === top ? botWins : topWins;
+
+  if (pl >= 4) {
+    if (pred.s === '4-3' && pw === 3) return pts / 2;
+    return 0;
+  }
+  if (pw >= 4) {
+    let bonus = 0;
+    if (pred.s) {
+      const x = parseInt(pred.s.split('-')[1]);
+      if (pl === x) bonus = 2;
+      else if (Math.abs(pl - x) === 1) bonus = 1;
+    }
+    return pts + bonus;
+  }
+
+  let bonusA = 0;
+  if (pred.s) {
+    const x = parseInt(pred.s.split('-')[1]);
+    if (pl <= x) bonusA = 2;
+    else if (pl === x + 1 && x <= 2) bonusA = 1;
+  }
+  const scenA = pts + bonusA;
+  const scenB = pred.s === '4-3' ? pts / 2 : 0;
+  return Math.max(scenA, scenB);
+}
+
+function calcMaxScore(prediction) {
+  if (!results?.bracket?.length) return 0;
+  let score = calcScore(prediction);
+  const counts = [8,4,2,1];
+  for (let r=0; r<4; r++) {
+    for (let si=0; si<counts[r]; si++) {
+      if (results.bracket?.[r]?.[si]?.w) continue;
+      score += maxInProgressSeriesPts(r, si, prediction);
+    }
+  }
+  for (let conf=0; conf<2; conf++) {
+    const actual = results.bracket?.[2]?.[conf];
+    const pred   = prediction.bracket?.[2]?.[conf];
+    if (!actual?.w && pred?.w && !isTeamEliminated(pred.w, 2, conf)) score += 9;
+  }
+  const af = results.bracket?.[3]?.[0], pf = prediction.bracket?.[3]?.[0];
+  if (!af?.w && pf?.w && !isTeamEliminated(pf.w, 3, 0)) score += 12;
+  ['west','east'].forEach(conf => { if (!results.cfMVP?.[conf] && prediction.cfMVP?.[conf]) score += 3; });
+  if (!results.mvp && prediction.finalsMVP) score += 4;
+  ['west','east'].forEach(conf => {
+    ['78','910','final'].forEach(game => { if (!results.playIn?.[conf]?.[game] && prediction.playIn?.[conf]?.[game]) score += 1; });
+  });
   return score;
 }
 
@@ -359,7 +572,7 @@ function seriesResult(pred, actual) {
     if (pred.s && actual.s && Math.abs(totalGames(pred.s)-totalGames(actual.s))<=1) return 'close';
     return 'correct';
   }
-  if (pred.s === '4-3') return 'partial';
+  if (pred.s === '4-3' && actual.s === '4-3') return 'partial';
   return 'wrong';
 }
 
@@ -407,10 +620,11 @@ function renderEntries() {
   if (!allPredictions.length) { el.innerHTML = '<div class="empty">No predictions submitted yet</div>'; return; }
 
   // Sort by score desc
-  const sorted = [...allPredictions].map(p => ({...p, _score: calcScore(p)})).sort((a,b) => b._score - a._score);
+  const sorted = [...allPredictions].map(p => ({...p, _score: calcScore(p), _maxScore: calcMaxScore(p)})).sort((a,b) => b._score - a._score);
 
   el.innerHTML = sorted.map((p, rank) => {
     const score = p._score;
+    const maxScore = p._maxScore;
     const champ = p.bracket?.[3]?.[0]?.w;
     const champName = champ ? (TEAMS[champ]?.name||champ) : 'TBD';
     const time = p.submittedAt ? new Date(p.submittedAt).toLocaleString() : '';
@@ -461,7 +675,7 @@ function renderEntries() {
               if (series.s === actual.s) earned += 2;
               else if (Math.abs(totalGames(series.s)-totalGames(actual.s))<=1) earned += 1;
             }
-          } else if (series.s === '4-3' && matchupAccurate(ri, si, p)) earned = pts/2;
+          } else if (series.s === '4-3' && actual.s === '4-3' && matchupAccurate(ri, si, p)) earned = pts/2;
           if (earned > 0) rightHtml += `<span class="pts-badge${earned<ROUND_PTS[ri]?' partial':''}">${earned%1===0?earned:earned.toFixed(1)}pt</span>`;
         }
         body += `<div class="pick-row"><span>${tn} vs ${bn}</span><span style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;justify-content:flex-end">${rightHtml}</span></div>`;
@@ -483,7 +697,18 @@ function renderEntries() {
       }
     }
 
-    // MVP
+    // CF MVP
+    body += `<div class="section-label">Conf. Finals MVP</div>`;
+    ['west','east'].forEach(conf => {
+      const pick = p.cfMVP?.[conf];
+      const actual = results.cfMVP?.[conf];
+      const correct = actual && pick && pick.trim().toLowerCase() === actual.trim().toLowerCase();
+      const cls = pick ? (actual ? (correct ? 'pick-correct' : 'pick-wrong') : 'pick-winner') : 'pick-tbd';
+      const badge = correct ? '<span class="pts-badge">3pt</span>' : '';
+      body += `<div class="pick-row"><span>${conf==='west'?'West':'East'} CF MVP</span><span style="display:flex;align-items:center;gap:4px" class="${cls}">${esc(pick||'—')}${badge}</span></div>`;
+    });
+
+    // Finals MVP
     body += `<div class="section-label">Finals MVP</div>`;
     const mvpCorrect = results.mvp && p.finalsMVP &&
       p.finalsMVP.trim().toLowerCase() === results.mvp.trim().toLowerCase();
@@ -497,7 +722,16 @@ function renderEntries() {
         <div class="entry-left">
           <span style="font-size:.85rem;color:var(--dim);font-weight:700;width:28px">${rankEmoji}</span>
           <span class="entry-name">${esc(p.playerName)}</span>
-          <span class="entry-score${score===0?' zero':''}">${score%1===0?score:score.toFixed(1)} pts</span>
+          <div style="text-align:center;line-height:1.2">
+            <div style="font-size:.95rem;font-weight:900">
+              <span style="color:var(--accent)">${score%1===0?score:score.toFixed(1)}</span>
+              <span style="color:var(--dim);font-weight:400;font-size:.8rem"> / </span>
+              <span style="color:var(--dim)">${maxScore%1===0?maxScore:maxScore.toFixed(1)}</span>
+            </div>
+            <div style="font-size:.58rem;color:var(--dim);display:flex;gap:5px;justify-content:center;margin-top:1px">
+              <span>pts</span><span style="opacity:.4">/</span><span>max</span>
+            </div>
+          </div>
         </div>
         <div class="entry-meta">
           <span class="entry-champ">🏆 ${champName}</span>
@@ -587,6 +821,26 @@ function renderResultsForm() {
               s += `<button class="rs-btn${cur.s===sc?' active':''}" onclick="setResultScore(${r},${si},'${sc}')">${sc}</button>`;
             });
             s += `</div>`;
+          } else if (top && bottom) {
+            const prog = cur.progress || {top:0, bottom:0};
+            const topName = TEAMS[top]?.abbr || top;
+            const botName = TEAMS[bottom]?.abbr || bottom;
+            s += `<div class="progress-row">
+              <span class="lbl">Live Score</span>
+              <div class="progress-stepper">
+                <span class="ps-team">${topName}</span>
+                <button class="ps-btn" onclick="setProgress(${r},${si},'top',${(prog.top||0)-1})">−</button>
+                <span class="ps-val">${prog.top||0}</span>
+                <button class="ps-btn" onclick="setProgress(${r},${si},'top',${(prog.top||0)+1})">+</button>
+              </div>
+              <span class="progress-dash">–</span>
+              <div class="progress-stepper">
+                <button class="ps-btn" onclick="setProgress(${r},${si},'bottom',${(prog.bottom||0)-1})">−</button>
+                <span class="ps-val">${prog.bottom||0}</span>
+                <button class="ps-btn" onclick="setProgress(${r},${si},'bottom',${(prog.bottom||0)+1})">+</button>
+                <span class="ps-team">${botName}</span>
+              </div>
+            </div>`;
           }
           s += `</div>`;
         }
@@ -594,6 +848,30 @@ function renderResultsForm() {
       });
     }
   }
+
+  // Conf. Finals MVP (West + East)
+  ['west','east'].forEach(conf => {
+    const cfMVPPicks = [...new Set(
+      allPredictions.map(p => p.cfMVP?.[conf]?.trim()).filter(Boolean)
+    )].sort();
+    const confLabel = conf === 'west' ? 'West' : 'East';
+    html += resultsSection(`Conf. Finals MVP — ${confLabel}`, conf==='west'?'west':'east', () => {
+      let s = '<div class="result-matchup" style="flex-wrap:wrap;gap:8px">';
+      s += '<div class="result-label">Actual MVP</div><div class="result-winner-btns" style="flex-wrap:wrap">';
+      if (cfMVPPicks.length) {
+        cfMVPPicks.forEach(name => {
+          const active = results.cfMVP?.[conf]?.trim().toLowerCase() === name.toLowerCase() ? ' active' : '';
+          s += `<button class="rw-btn${active}" onclick="setCFMVP('${conf}','${name.replace(/'/g,"\\'")}')">${esc(name)}</button>`;
+        });
+      } else {
+        s += `<span style="color:var(--dim);font-size:.82rem">No CF MVP predictions submitted yet</span>`;
+      }
+      if (results.cfMVP?.[conf]) s += `<button class="rw-btn" style="font-size:.7rem;padding:4px 8px" onclick="setCFMVP('${conf}',null)">✕ Clear</button>`;
+      s += '</div></div>';
+      if (results.cfMVP?.[conf]) s += `<div style="padding:4px 16px 10px;font-size:.8rem;color:var(--green)">Selected: <strong>${esc(results.cfMVP[conf])}</strong></div>`;
+      return s;
+    });
+  });
 
   // Finals MVP
   const mvpPicks = [...new Set(
@@ -632,8 +910,12 @@ function ensureBracket() {
   if (!results.bracket) results.bracket = [];
   while (results.bracket.length < 4) results.bracket.push([]);
   counts.forEach((count, r) => {
-    while (results.bracket[r].length < count) results.bracket[r].push({w:null,s:null});
+    while (results.bracket[r].length < count) results.bracket[r].push(emptySlot());
   });
+  // Back-fill missing progress on legacy data
+  for (let r=0; r<4; r++) for (let si=0; si<counts[r]; si++) {
+    if (!results.bracket[r][si].progress) results.bracket[r][si].progress = {top:0, bottom:0};
+  }
   if (!results.playIn) results.playIn = {west:{'78':null,'910':null,'final':null},east:{'78':null,'910':null,'final':null}};
 }
 
@@ -654,8 +936,10 @@ function setPIResult(conf, game, team) {
 
 function setResult(round, si, team) {
   ensureBracket();
-  const old = results.bracket[round][si].w;
-  results.bracket[round][si] = {w: team, s: team ? (results.bracket[round][si].s || null) : null};
+  const slot = results.bracket[round][si];
+  const old = slot.w;
+  slot.w = team;
+  if (!team) slot.s = null;
   if (old !== team) cascadeClear(round, si);
   renderResultsForm();
   renderEntries();
@@ -668,18 +952,97 @@ function setResultScore(round, si, sc) {
   renderEntries();
 }
 
+function setProgress(round, si, side, val) {
+  ensureBracket();
+  const n = Math.max(0, Math.min(3, parseInt(val) || 0));
+  if (!results.bracket[round][si].progress) results.bracket[round][si].progress = {top:0, bottom:0};
+  results.bracket[round][si].progress[side] = n;
+  renderResultsForm();
+  renderEntries();
+}
+
 function cascadeClear(round, si) {
   if (round >= 3) return;
   const nr = round + 1;
   const ns = round === 2 ? 0 : Math.floor(si / 2);
-  results.bracket[nr][ns] = {w:null,s:null};
+  results.bracket[nr][ns] = emptySlot();
   cascadeClear(nr, ns);
+}
+
+function setCFMVP(conf, name) {
+  if (!results.cfMVP) results.cfMVP = {west: null, east: null};
+  results.cfMVP[conf] = name;
+  renderResultsForm();
+  renderEntries();
 }
 
 function setMVP(name) {
   results.mvp = name;
   renderResultsForm();
   renderEntries();
+}
+
+function exportCSV() {
+  if (!allPredictions.length) { alert('No predictions to export.'); return; }
+
+  const roundNames = ['R1','QF','CF','Finals'];
+  const counts = [8,4,2,1];
+
+  // Build header row
+  const headers = ['Name','Submitted','Score','Champion','Finals MVP'];
+
+  // Play-in columns
+  ['W','E'].forEach(c => {
+    headers.push(`${c} 7v8`, `${c} 9v10`, `${c} 8th seed`);
+  });
+
+  // Bracket columns: one per series (winner + score)
+  for (let r = 0; r < 4; r++) {
+    for (let si = 0; si < counts[r]; si++) {
+      const label = `${roundNames[r]} G${si+1}`;
+      headers.push(`${label} Winner`, `${label} Score`);
+    }
+  }
+
+  const esc = v => `"${String(v ?? '').replace(/"/g,'""')}"`;
+
+  const rows = allPredictions.map(p => {
+    const row = [
+      esc(p.playerName),
+      esc(p.submittedAt ? new Date(p.submittedAt).toLocaleString() : ''),
+      esc(calcScore(p)),
+      esc(p.bracket?.[3]?.[0]?.w ? (TEAMS[p.bracket[3][0].w]?.name || p.bracket[3][0].w) : ''),
+      esc(p.finalsMVP || ''),
+    ];
+
+    // Play-in
+    ['west','east'].forEach(conf => {
+      ['78','910','final'].forEach(g => {
+        const w = p.playIn?.[conf]?.[g];
+        row.push(esc(w ? (TEAMS[w]?.name || w) : ''));
+      });
+    });
+
+    // Bracket
+    for (let r = 0; r < 4; r++) {
+      for (let si = 0; si < counts[r]; si++) {
+        const s = p.bracket?.[r]?.[si];
+        row.push(esc(s?.w ? (TEAMS[s.w]?.name || s.w) : ''));
+        row.push(esc(s?.s || ''));
+      }
+    }
+
+    return row.join(',');
+  });
+
+  const csv = [headers.map(h => `"${h}"`).join(','), ...rows].join('\n');
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `nba-bracket-predictions-${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
 }
 
 async function deletePrediction(name) {
@@ -705,25 +1068,104 @@ async function clearAllResults() {
 async function saveResults() {
   const st = document.getElementById('saveStatus');
   st.style.display = '';
+  st.className = 'save-status';
+  st.textContent = 'Saving…';
   try {
+    // 1. Capture "before" scores using the server's current (pre-save) results
+    const prevRes = await fetch('/api/results').then(r => r.ok ? r.json() : {});
+    const pendingResults = results; // the edits the admin is about to save
+    results = (prevRes && Object.keys(prevRes).length) ? prevRes : emptyResults();
+    ensureBracket();
+    const before = {};
+    allPredictions.forEach(p => { before[p.playerName] = { score: calcScore(p), max: calcMaxScore(p) }; });
+
+    // 2. Restore pending edits and save
+    results = pendingResults;
     const res = await fetch(`/api/results?key=${encodeURIComponent(adminKey)}`, {
       method: 'POST',
       headers: {'Content-Type':'application/json'},
       body: JSON.stringify(results)
     });
-    if (res.ok) {
-      st.className = 'save-status ok';
-      st.textContent = 'Results saved! Scores updated.';
-      renderEntries();
-    } else {
-      st.className = 'save-status err';
-      st.textContent = 'Failed to save.';
-    }
-  } catch {
+    if (!res.ok) throw new Error('save-failed');
+
+    // 3. Compute "after" scores and diff
+    const diffs = [];
+    allPredictions.forEach(p => {
+      const n = p.playerName;
+      const b = before[n] || { score: 0, max: 0 };
+      const a = { score: calcScore(p), max: calcMaxScore(p) };
+      const scoreΔ = a.score - b.score;
+      const maxΔ   = a.max   - b.max;
+      if (scoreΔ !== 0 || maxΔ !== 0) {
+        diffs.push({ name: n, bScore:b.score, aScore:a.score, bMax:b.max, aMax:a.max, scoreΔ, maxΔ });
+      }
+    });
+    showChangesModal(diffs);
+    renderEntries();
+    st.style.display = 'none';
+  } catch (e) {
     st.className = 'save-status err';
-    st.textContent = 'Connection error.';
+    st.textContent = e.message === 'save-failed' ? 'Failed to save.' : 'Connection error.';
+    setTimeout(() => { st.style.display='none'; }, 3000);
   }
-  setTimeout(() => { st.style.display='none'; }, 3000);
+}
+
+function fmtPts(n) { return n % 1 === 0 ? n : n.toFixed(1); }
+function fmtDelta(n) { return (n > 0 ? '+' : '') + fmtPts(n); }
+
+function showChangesModal(diffs) {
+  // Sort: points changes first (by magnitude), then max-only changes (by magnitude)
+  diffs.sort((a, b) => {
+    if ((a.scoreΔ !== 0) !== (b.scoreΔ !== 0)) return a.scoreΔ !== 0 ? -1 : 1;
+    const aMag = Math.max(Math.abs(a.scoreΔ), Math.abs(a.maxΔ));
+    const bMag = Math.max(Math.abs(b.scoreΔ), Math.abs(b.maxΔ));
+    return bMag - aMag;
+  });
+
+  const n = diffs.length;
+  let body = '';
+  if (!n) {
+    body = '<div class="no-changes">No point changes.</div>';
+  } else {
+    body = diffs.map(d => {
+      const scoreCol = d.scoreΔ !== 0
+        ? `<div class="diff-col">
+             <span class="lbl">Pts</span>
+             <span class="diff-vals">${fmtPts(d.bScore)} → <span class="to">${fmtPts(d.aScore)}</span></span>
+             <span class="diff-delta ${d.scoreΔ>0?'up':'down'}">${fmtDelta(d.scoreΔ)}</span>
+           </div>` : '';
+      const maxCol = d.maxΔ !== 0
+        ? `<div class="diff-col">
+             <span class="lbl">Max</span>
+             <span class="diff-vals">${fmtPts(d.bMax)} → <span class="to">${fmtPts(d.aMax)}</span></span>
+             <span class="diff-delta ${d.maxΔ>0?'up':'down'}">${fmtDelta(d.maxΔ)}</span>
+           </div>` : '';
+      return `<div class="diff-row">
+        <div class="diff-name">${esc(d.name)}</div>
+        <div class="diff-cols">${scoreCol}${maxCol}</div>
+      </div>`;
+    }).join('');
+  }
+
+  const modal = document.createElement('div');
+  modal.className = 'modal-backdrop';
+  modal.innerHTML = `
+    <div class="modal" onclick="event.stopPropagation()">
+      <div class="modal-hdr">
+        <div>
+          <h3>Results Saved</h3>
+          <div class="count">${n} prediction${n!==1?'s':''} affected</div>
+        </div>
+        <button class="modal-close" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body">${body}</div>
+      <div class="modal-footer"><button>OK</button></div>
+    </div>`;
+  const dismiss = () => modal.remove();
+  modal.addEventListener('click', dismiss);
+  modal.querySelector('.modal-close').addEventListener('click', dismiss);
+  modal.querySelector('.modal-footer button').addEventListener('click', dismiss);
+  document.body.appendChild(modal);
 }
 
 function esc(s) { return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') }

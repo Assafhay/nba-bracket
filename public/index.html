@@ -17,7 +17,7 @@
 html,body{height:100%;overflow:hidden}
 body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--text)}
 
-.app{display:flex;flex-direction:column;height:100dvh;height:100vh}
+.app{display:flex;flex-direction:column;height:100vh;height:100dvh}
 .top-bar{flex-shrink:0;padding:12px 16px 8px;text-align:center}
 .step-title{font-size:1.05rem;font-weight:800;margin-top:6px}
 .step-dots{display:flex;justify-content:center;gap:5px}
@@ -71,7 +71,7 @@ body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--t
 .step-counter{font-size:.8rem;color:var(--dim);font-weight:600}
 .nav-center{display:flex;align-items:center;gap:8px}
 
-.welcome{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:70vh;text-align:center}
+.welcome{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:16px 0}
 .welcome-logo{font-size:4rem;margin-bottom:16px}
 .welcome h1{
   font-size:2rem;font-weight:900;letter-spacing:-1px;
@@ -320,7 +320,8 @@ let S={
     [{w:null,s:null},{w:null,s:null}],
     [{w:null,s:null}]
   ],
-  finalsMVP:''
+  finalsMVP:'',
+  cfMVP:{west:'',east:''}
 };
 
 // ── Play-In ──
@@ -474,6 +475,7 @@ function renderName(){
           <div class="scoring-block-title">Bonus</div>
           <div class="scoring-row"><span>Correct conference champion</span><span class="scoring-pts">+9 pts</span></div>
           <div class="scoring-row"><span>Correct NBA champion</span><span class="scoring-pts">+12 pts</span></div>
+          <div class="scoring-row"><span>Correct Conf. Finals MVP (per conf.)</span><span class="scoring-pts">+3 pts</span></div>
           <div class="scoring-row"><span>Correct Finals MVP</span><span class="scoring-pts">+4 pts</span></div>
         </div>
       </div>
@@ -532,6 +534,13 @@ function renderBracketRound(round,indices,conf){
     h+=`</div>`;
   } else {
     indices.forEach(si=>h+=renderMatchup(round,si));
+  }
+  if(round===2){
+    h+=`<div class="mvp-section">
+      <div class="mvp-label">\u{1F3C6} Conf. Finals MVP <span style="color:var(--accent);font-size:.75rem">*required</span></div>
+      <input class="mvp-input" type="text" placeholder="e.g. Shai Gilgeous-Alexander"
+        value="${esc(S.cfMVP[conf])}" oninput="S.cfMVP['${conf}']=this.value;save();updateNextBtn()">
+    </div>`;
   }
   return h;
 }
@@ -616,6 +625,7 @@ function renderSummary(){
     r+=sumLabel('Conf. Finals');
     const{top:ct,bottom:cb}=getSeriesTeams(2,1);const cs=S.bracket[2][1];
     r+=sRow(`${ct?T[ct].name:'TBD'} vs ${cb?T[cb].name:'TBD'}`,cs.w?T[cs.w].name:null,cs.s);
+    r+=sRow('Conf. Finals MVP',S.cfMVP.east||null);
     return r;
   });
 
@@ -634,6 +644,7 @@ function renderSummary(){
     r+=sumLabel('Conf. Finals');
     const{top:ct,bottom:cb}=getSeriesTeams(2,0);const cs=S.bracket[2][0];
     r+=sRow(`${ct?T[ct].name:'TBD'} vs ${cb?T[cb].name:'TBD'}`,cs.w?T[cs.w].name:null,cs.s);
+    r+=sRow('Conf. Finals MVP',S.cfMVP.west||null);
     return r;
   });
 
@@ -699,10 +710,10 @@ function isStepComplete(step){
     case 'west-pi': return isPIComplete('west');
     case 'east-r1': return isRoundComplete(0,[4,5,6,7]);
     case 'east-r2': return isRoundComplete(1,[2,3]);
-    case 'east-cf': return isRoundComplete(2,[1]);
+    case 'east-cf': return isRoundComplete(2,[1])&&!!S.cfMVP.east.trim();
     case 'west-r1': return isRoundComplete(0,[0,1,2,3]);
     case 'west-r2': return isRoundComplete(1,[0,1]);
-    case 'west-cf': return isRoundComplete(2,[0]);
+    case 'west-cf': return isRoundComplete(2,[0])&&!!S.cfMVP.west.trim();
     case 'finals':  return isRoundComplete(3,[0])&&!!S.finalsMVP.trim();
     default: return true;
   }
@@ -878,6 +889,19 @@ function drawBracket(){
     }
   }
 
+  // CF MVP text below West CF and East CF boxes
+  const cfMVPY=CFY+GH+14;
+  ctx.font='9px Inter,system-ui,sans-serif';
+  ctx.textAlign='center';
+  if(S.cfMVP.west){
+    ctx.fillStyle='#7878a0';
+    ctx.fillText('MVP: '+S.cfMVP.west,COL[2]+GW/2,cfMVPY);
+  }
+  if(S.cfMVP.east){
+    ctx.fillStyle='#7878a0';
+    ctx.fillText('MVP: '+S.cfMVP.east,COL[4]+GW/2,cfMVPY);
+  }
+
   // Play-in seeds legend at bottom
   ctx.fillStyle='#3a3a55';
   ctx.font='9px Inter,system-ui,sans-serif';
@@ -978,12 +1002,16 @@ function resetAll(){
   S.playIn={west:{'78':null,'910':null,'final':null},east:{'78':null,'910':null,'final':null}};
   S.bracket=[Array.from({length:8},()=>({w:null,s:null})),Array.from({length:4},()=>({w:null,s:null})),
     Array.from({length:2},()=>({w:null,s:null})),[{w:null,s:null}]];
-  S.finalsMVP='';currentStep=0;save();render();
+  S.finalsMVP='';S.cfMVP={west:'',east:''};currentStep=0;save();render();
 }
 
 
 // ── Init ──
-load();render();
+load();
+fetch('/api/status').then(r=>r.json()).then(s=>{
+  if(s.lockPredictions) window.location.replace('/standings.html');
+  else render();
+}).catch(()=>render());
 </script>
 </body>
 </html>

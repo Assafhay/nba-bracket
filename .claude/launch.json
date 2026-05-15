@@ -1,0 +1,12 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "nba-bracket",
+      "runtimeExecutable": "/opt/homebrew/bin/node",
+      "runtimeArgs": ["/Users/aheden/Documents/nba-bracket/server.js"],
+      "port": 3000,
+      "autoPort": false
+    }
+  ]
+}

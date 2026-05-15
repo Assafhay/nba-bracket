@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stats — NBA Bracket 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0a0a12;--card:#151525;--card2:#1a1a28;--border:#2a2a40;--text:#eeeef4;--dim:#7878a0;--accent:#f97316;--green:#22c55e;--east:#ef4444;--west:#3b82f6;--gold:#fbbf24}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding:20px 16px}
+.container{max-width:680px;margin:0 auto}
+.header{text-align:center;margin-bottom:24px;padding-top:12px}
+.header h1{font-size:1.8rem;font-weight:900;letter-spacing:-1px}
+.header p{color:var(--dim);font-size:.9rem;margin-top:6px}
+.total-badge{display:inline-block;background:rgba(249,115,22,.12);color:var(--accent);font-size:.85rem;font-weight:700;padding:5px 14px;border-radius:8px;margin-top:10px}
+
+/* Nav */
+.nav{display:flex;justify-content:center;gap:8px;margin-bottom:24px;flex-wrap:wrap}
+.nav a{padding:7px 16px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--dim);font-size:.83rem;font-weight:600;text-decoration:none;transition:all .2s}
+.nav a:hover{border-color:var(--accent);color:var(--text)}
+
+/* Sections */
+.section{margin-bottom:28px}
+.section-title{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--dim);margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+.round-label{font-size:1rem;font-weight:800;margin-bottom:12px;margin-top:20px}
+.round-label:first-child{margin-top:0}
+
+/* Matchup card */
+.matchup-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:8px}
+.matchup-label{font-size:.72rem;color:var(--dim);font-weight:600;margin-bottom:8px;text-transform:uppercase;letter-spacing:.3px}
+
+/* Split bar */
+.split-bar-wrap{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.split-team{font-size:.8rem;font-weight:700;width:90px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.split-team.right{text-align:right}
+.split-bar{flex:1;height:8px;border-radius:4px;background:var(--card2);overflow:hidden;position:relative;display:flex}
+.split-bar-a{background:var(--west);border-radius:4px 0 0 4px;transition:width .4s ease}
+.split-bar-b{background:var(--east);border-radius:0 4px 4px 0;transition:width .4s ease}
+.split-bar-a.only{border-radius:4px}
+.split-bar-b.only{border-radius:4px}
+
+.split-counts{display:flex;justify-content:space-between;font-size:.72rem;color:var(--dim)}
+.split-counts .cnt{font-weight:700;color:var(--text)}
+.split-counts .pct{color:var(--dim);font-size:.68rem;margin-left:2px}
+
+/* Result badge on matchup */
+.result-tag{display:inline-block;font-size:.65rem;font-weight:700;padding:1px 6px;border-radius:4px;margin-left:6px;vertical-align:middle}
+.result-tag.correct{background:rgba(34,197,94,.15);color:var(--green)}
+.result-tag.wrong{background:rgba(239,68,68,.1);color:rgba(239,68,68,.7)}
+
+/* MVP list */
+.mvp-list{display:flex;flex-direction:column;gap:6px}
+.mvp-row{display:flex;align-items:center;gap:10px}
+.mvp-name{font-size:.85rem;font-weight:700;width:140px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex-shrink:0}
+.mvp-bar-wrap{flex:1;height:8px;border-radius:4px;background:var(--card2);overflow:hidden}
+.mvp-bar{height:100%;background:var(--gold);border-radius:4px;transition:width .4s ease}
+.mvp-count{font-size:.78rem;font-weight:700;color:var(--gold);width:28px;text-align:right;flex-shrink:0}
+
+/* Play-in grid */
+.playin-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(max-width:460px){.playin-grid{grid-template-columns:1fr}}
+
+.no-picks{color:var(--dim);font-size:.82rem;font-style:italic;padding:4px 0}
+
+.updated{color:var(--dim);font-size:.75rem;text-align:center;margin-top:16px}
+.controls{display:flex;justify-content:center;margin-top:16px}
+.refresh-btn{padding:9px 20px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--dim);font-family:inherit;font-size:.83rem;font-weight:600;cursor:pointer;transition:all .2s}
+.refresh-btn:hover{border-color:var(--accent);color:var(--text)}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>📊 Stats</h1>
+    <p>NBA Playoffs 2026 — Prediction Distribution</p>
+    <div id="totalBadge"></div>
+  </div>
+  <div class="nav">
+    <a href="/standings.html">🏆 Standings</a>
+    <a href="/">← Back to Predictions</a>
+  </div>
+  <div id="content"></div>
+  <div class="controls"><button class="refresh-btn" onclick="load()">↺ Refresh</button></div>
+  <div class="updated" id="updated"></div>
+</div>
+
+<script>
+const TEAMS = {
+  thunder:'Thunder',spurs:'Spurs',nuggets:'Nuggets',lakers:'Lakers',rockets:'Rockets',
+  timberwolves:'Timberwolves',suns:'Suns',trailblazers:'Trail Blazers',clippers:'Clippers',warriors:'Warriors',
+  pistons:'Pistons',celtics:'Celtics',knicks:'Knicks',cavaliers:'Cavaliers',raptors:'Raptors',
+  hawks:'Hawks','76ers':'76ers',magic:'Magic',hornets:'Hornets',heat:'Heat'
+};
+const FIRST_ROUND = [
+  {top:'thunder',bottomSeed:8,label:'W1'},
+  {top:'lakers',bottom:'rockets',label:'W2'},
+  {top:'nuggets',bottom:'timberwolves',label:'W3'},
+  {top:'spurs',bottomSeed:7,label:'W4'},
+  {top:'pistons',bottomSeed:8,label:'E1'},
+  {top:'cavaliers',bottom:'raptors',label:'E2'},
+  {top:'knicks',bottom:'hawks',label:'E3'},
+  {top:'celtics',bottomSeed:7,label:'E4'},
+];
+const PI_TEAMS = {
+  west:{'78':['suns','trailblazers'],'910':['clippers','warriors']},
+  east:{'78':['76ers','magic'],'910':['hornets','heat']}
+};
+
+function tn(t){ return t ? (TEAMS[t] || (t.charAt(0).toUpperCase()+t.slice(1))) : '?'; }
+
+function splitBar(tallyObj, total, colorA, colorB, actualWinner) {
+  const entries = Object.entries(tallyObj).sort((a,b)=>b[1]-a[1]);
+  if (!entries.length) return '<div class="no-picks">No picks yet</div>';
+
+  if (entries.length === 1) {
+    const [team, cnt] = entries[0];
+    const pct = total ? Math.round(cnt/total*100) : 0;
+    const isActual = actualWinner && team === actualWinner;
+    const tag = actualWinner ? `<span class="result-tag ${isActual?'correct':'wrong'}">${isActual?'✓ Winner':'✗'}</span>` : '';
+    return `
+      <div class="split-bar-wrap">
+        <div class="split-team">${tn(team)}${tag}</div>
+        <div class="split-bar"><div class="split-bar-a only" style="width:100%;background:${colorA}"></div></div>
+        <div class="split-team right"></div>
+      </div>
+      <div class="split-counts">
+        <span><span class="cnt">${cnt}</span><span class="pct">(${pct}%)</span></span>
+      </div>`;
+  }
+
+  const [teamA, cntA] = entries[0];
+  const [teamB, cntB] = entries[1];
+  const extra = entries.slice(2); // in case >2 teams predicted (rare)
+  const pctA = total ? Math.round(cntA/total*100) : 0;
+  const pctB = total ? Math.round(cntB/total*100) : 0;
+  const barA = cntA+cntB > 0 ? Math.round(cntA/(cntA+cntB)*100) : 50;
+  const barB = 100-barA;
+  const tagA = actualWinner ? `<span class="result-tag ${teamA===actualWinner?'correct':'wrong'}">${teamA===actualWinner?'✓':'✗'}</span>` : '';
+  const tagB = actualWinner ? `<span class="result-tag ${teamB===actualWinner?'correct':'wrong'}">${teamB===actualWinner?'✓':'✗'}</span>` : '';
+
+  let extraHtml = '';
+  if (extra.length) {
+    extraHtml = `<div style="margin-top:6px;font-size:.7rem;color:var(--dim)">`;
+    extra.forEach(([t,c]) => {
+      const p = total ? Math.round(c/total*100) : 0;
+      extraHtml += `<span style="margin-right:10px">${tn(t)}: ${c} (${p}%)</span>`;
+    });
+    extraHtml += `</div>`;
+  }
+
+  return `
+    <div class="split-bar-wrap">
+      <div class="split-team">${tn(teamA)}${tagA}</div>
+      <div class="split-bar">
+        <div class="split-bar-a" style="width:${barA}%;background:${colorA}"></div>
+        <div class="split-bar-b" style="width:${barB}%;background:${colorB}"></div>
+      </div>
+      <div class="split-team right">${tn(teamB)}${tagB}</div>
+    </div>
+    <div class="split-counts">
+      <span><span class="cnt">${cntA}</span><span class="pct"> (${pctA}%)</span></span>
+      <span><span class="cnt">${cntB}</span><span class="pct"> (${pctB}%)</span></span>
+    </div>
+    ${extraHtml}`;
+}
+
+function mvpSection(tallyObj, total) {
+  const entries = Object.entries(tallyObj).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  if (!entries.length) return '<div class="no-picks">No picks yet</div>';
+  const max = entries[0][1];
+  return `<div class="mvp-list">${entries.map(([name,cnt])=>`
+    <div class="mvp-row">
+      <div class="mvp-name">${name}</div>
+      <div class="mvp-bar-wrap"><div class="mvp-bar" style="width:${max?Math.round(cnt/max*100):0}%"></div></div>
+      <div class="mvp-count">${cnt}</div>
+    </div>`).join('')}</div>`;
+}
+
+function roundLabel(r) {
+  return ['First Round','Semifinals','Conference Finals','NBA Finals'][r];
+}
+
+function confOf(si) { return si < 4 ? 'West' : 'East'; }
+
+function slotLabel(r, si, stats) {
+  if (r === 0) return `${confOf(si)} — ${FIRST_ROUND[si].label}`;
+  if (r === 1) { const c=confOf(si<2?si*2:si*2); return `${si<2?'West':'East'} Semifinal ${(si%2)+1}`; }
+  if (r === 2) return `${si===0?'West':'East'} Conference Finals`;
+  return 'NBA Finals';
+}
+
+function slotActual(r, si, results) {
+  return results.bracket?.[r]?.[si]?.w || null;
+}
+
+async function load() {
+  try {
+    const res = await fetch('/api/stats');
+    const d = await res.json();
+    const { total, playIn, bracket, series, mvp, cfMVP, results } = d;
+
+    document.getElementById('totalBadge').innerHTML =
+      `<div class="total-badge">${total} submission${total!==1?'s':''}</div>`;
+
+    let html = '';
+
+    // ── Play-In ───────────────────────────────────────────────────────────────
+    html += `<div class="section"><div class="section-title">Play-In Tournament</div>
+      <div class="playin-grid">`;
+    ['west','east'].forEach(conf => {
+      const label = conf==='west' ? 'West' : 'East';
+      const color = conf==='west' ? 'var(--west)' : 'var(--east)';
+      [
+        {key:'78', desc:'7 vs 8 — Winner', teams: PI_TEAMS[conf]['78']},
+        {key:'910', desc:'9 vs 10 — Winner', teams: PI_TEAMS[conf]['910']},
+        {key:'final', desc:'8th Seed (loser game)', teams: null},
+      ].forEach(({key,desc,teams}) => {
+        const tally = playIn[conf][key] || {};
+        const actual = results.playIn?.[conf]?.[key] || null;
+        html += `<div class="matchup-card">
+          <div class="matchup-label">${label} — ${desc}</div>
+          ${splitBar(tally, total, color, 'var(--dim)', actual)}
+        </div>`;
+      });
+    });
+    html += `</div></div>`;
+
+    // ── Bracket Rounds ────────────────────────────────────────────────────────
+    const CONF_COLORS_A = ['var(--west)','var(--west)','var(--west)','var(--accent)'];
+    const CONF_COLORS_B = ['var(--east)','var(--east)','var(--east)','var(--accent)'];
+
+    for (let r = 0; r < 4; r++) {
+      html += `<div class="section"><div class="section-title">${roundLabel(r)}</div>`;
+      const slots = bracket[r].length;
+      for (let si = 0; si < slots; si++) {
+        const tally = bracket[r][si] || {};
+        const actual = slotActual(r, si, results);
+        const colorA = si < slots/2 ? 'var(--west)' : 'var(--east)';
+        const colorB = si < slots/2 ? 'rgba(59,130,246,.4)' : 'rgba(239,68,68,.4)';
+        const label = slotLabel(r, si);
+        html += `<div class="matchup-card">
+          <div class="matchup-label">${label}</div>
+          ${splitBar(tally, total, colorA, colorB, actual)}
+        </div>`;
+      }
+      html += `</div>`;
+    }
+
+    // ── CF MVP ────────────────────────────────────────────────────────────────
+    html += `<div class="section"><div class="section-title">Conference Finals MVP</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div class="matchup-card">
+          <div class="matchup-label" style="color:var(--west)">West MVP</div>
+          ${mvpSection(cfMVP.west, total)}
+        </div>
+        <div class="matchup-card">
+          <div class="matchup-label" style="color:var(--east)">East MVP</div>
+          ${mvpSection(cfMVP.east, total)}
+        </div>
+      </div>
+    </div>`;
+
+    // ── Finals MVP ────────────────────────────────────────────────────────────
+    html += `<div class="section"><div class="section-title">Finals MVP</div>
+      <div class="matchup-card">${mvpSection(mvp, total)}</div>
+    </div>`;
+
+    document.getElementById('content').innerHTML = html;
+    document.getElementById('updated').textContent =
+      'Updated ' + new Date().toLocaleTimeString();
+  } catch(e) {
+    document.getElementById('content').innerHTML =
+      '<div style="text-align:center;color:var(--dim);padding:40px">Could not load stats.</div>';
+  }
+}
+
+load();
+</script>
+</body>
+</html>

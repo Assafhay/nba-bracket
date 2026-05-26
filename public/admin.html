@@ -274,6 +274,31 @@ function canonicalMVP(name) {
   const k = name.trim().toLowerCase();
   return _MVP_ALIAS_TO_CANON.get(k) || null;
 }
+// Canonical player → playoff team. Used to skip eliminated MVPs in max-score projection.
+const MVP_TEAM = {
+  'Shai Gilgeous-Alexander': 'thunder',
+  'Nikola Jokic':            'nuggets',
+  'Victor Wembanyama':       'spurs',
+  'Luka Doncic':             'lakers',
+  'Anthony Edwards':         'timberwolves',
+  'Stephen Curry':           'warriors',
+  'LeBron James':            'lakers',
+  'Jayson Tatum':            'celtics',
+  'Jaylen Brown':            'celtics',
+  'Jalen Brunson':           'knicks',
+  'Cade Cunningham':         'pistons',
+  'Donovan Mitchell':        'cavaliers',
+  'Trae Young':              'hawks',
+};
+function mvpTeam(pick) {
+  const canon = canonicalMVP(pick);
+  return canon ? (MVP_TEAM[canon] || null) : null;
+}
+function isEliminatedMvp(pick) {
+  const team = mvpTeam(pick);
+  if (!team) return false;
+  return isTeamEliminated(team, 3, 0);
+}
 function mvpMatches(prediction, actual) {
   if (!prediction || !actual) return false;
   const a = prediction.trim().toLowerCase();
@@ -596,8 +621,11 @@ function calcMaxScore(prediction) {
   }
   const af = results.bracket?.[3]?.[0], pf = prediction.bracket?.[3]?.[0];
   if (!af?.w && pf?.w && !isTeamEliminated(pf.w, 3, 0)) score += 12;
-  ['west','east'].forEach(conf => { if (!results.cfMVP?.[conf] && prediction.cfMVP?.[conf]) score += 3; });
-  if (!results.mvp && prediction.finalsMVP) score += 4;
+  ['west','east'].forEach(conf => {
+    const pick = prediction.cfMVP?.[conf];
+    if (!results.cfMVP?.[conf] && pick && !isEliminatedMvp(pick)) score += 3;
+  });
+  if (!results.mvp && prediction.finalsMVP && !isEliminatedMvp(prediction.finalsMVP)) score += 4;
   ['west','east'].forEach(conf => {
     ['78','910','final'].forEach(game => { if (!results.playIn?.[conf]?.[game] && prediction.playIn?.[conf]?.[game]) score += 1; });
   });

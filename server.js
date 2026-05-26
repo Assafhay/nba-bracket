@@ -265,24 +265,30 @@ function maxInProgressSeriesPts(r, si, prediction, results) {
   return Math.max(scenA, scenB);
 }
 
-// MVP picks whose teams are already eliminated — excluded from max-score projection.
-// Listed by canonical name; user-typed variants resolve via canonicalMVP() aliases.
-const ELIMINATED_MVP = {
-  cfMVP: {
-    west: new Set(['Nikola Jokic']),
-    east: new Set(['Jaylen Brown', 'Cade Cunningham', 'Jayson Tatum']),
-  },
-  finalsMVP: new Set(['Nikola Jokic']),
+// Canonical player → playoff team. Lets max-score skip MVP picks whose teams are already out.
+const MVP_TEAM = {
+  'Shai Gilgeous-Alexander': 'thunder',
+  'Nikola Jokic':            'nuggets',
+  'Victor Wembanyama':       'spurs',
+  'Luka Doncic':             'lakers',
+  'Anthony Edwards':         'timberwolves',
+  'Stephen Curry':           'warriors',
+  'LeBron James':            'lakers',
+  'Jayson Tatum':            'celtics',
+  'Jaylen Brown':            'celtics',
+  'Jalen Brunson':           'knicks',
+  'Cade Cunningham':         'pistons',
+  'Donovan Mitchell':        'cavaliers',
+  'Trae Young':              'hawks',
 };
-
-function isEliminatedMvp(category, conf, pick) {
-  if (!pick) return false;
+function mvpTeam(pick) {
   const canon = canonicalMVP(pick);
-  const raw = pick.trim();
-  const set = category === 'finalsMVP' ? ELIMINATED_MVP.finalsMVP : ELIMINATED_MVP.cfMVP[conf];
-  if (canon && set.has(canon)) return true;
-  for (const v of set) if (v.toLowerCase() === raw.toLowerCase()) return true;
-  return false;
+  return canon ? (MVP_TEAM[canon] || null) : null;
+}
+function isEliminatedMvp(pick, results) {
+  const team = mvpTeam(pick);
+  if (!team) return false;
+  return isTeamEliminated(team, 3, 0, results);
 }
 
 function calculateMaxScore(prediction, results) {
@@ -309,10 +315,10 @@ function calculateMaxScore(prediction, results) {
 
   ['west', 'east'].forEach(conf => {
     const pick = prediction.cfMVP?.[conf];
-    if (!results.cfMVP?.[conf] && pick && !isEliminatedMvp('cfMVP', conf, pick)) score += 3;
+    if (!results.cfMVP?.[conf] && pick && !isEliminatedMvp(pick, results)) score += 3;
   });
 
-  if (!results.mvp && prediction.finalsMVP && !isEliminatedMvp('finalsMVP', null, prediction.finalsMVP)) score += 4;
+  if (!results.mvp && prediction.finalsMVP && !isEliminatedMvp(prediction.finalsMVP, results)) score += 4;
 
   ['west', 'east'].forEach(conf => {
     ['78', '910', 'final'].forEach(game => {

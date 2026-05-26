@@ -98,6 +98,49 @@ app.use(express.static(path.join(__dirname, 'public')));
 // ── Scoring (unchanged) ──────────────────────────────────────────────────────
 const ROUND_PTS = [2, 3, 5, 7];
 
+// Canonical MVP candidates with aliases. First item per group = canonical display name.
+// Keep in sync with public/admin.html
+const MVP_GROUPS = [
+  ['Shai Gilgeous-Alexander', 'shai', 'sga', 'gilgeous-alexander', 'gilgeous alexander', 'shai gilgeous alexander', 'שיי', 'שאי'],
+  ['Nikola Jokic', 'joker', 'jokic', 'the joker', 'nikola jokić', 'יוקיץ׳', 'יוקיץ', 'ג׳וקר', "ג'וקר"],
+  ['Victor Wembanyama', 'wemby', 'wembanyama', 'victor', 'wemb', 'וומבי', 'ויקטור'],
+  ['Luka Doncic', 'luka', 'doncic', 'dončić', 'לוקה', 'דונצ׳יץ׳'],
+  ['Anthony Edwards', 'ant', 'edwards', 'anthony', 'אדוארדס'],
+  ['Stephen Curry', 'curry', 'steph', 'steph curry', 'קרי'],
+  ['LeBron James', 'lebron', 'bron', 'king james', 'לברון'],
+  ['Kevin Durant', 'kd', 'durant', 'kevin'],
+  ['Jayson Tatum', 'tatum', "ג'ייסון טייטום", 'ג׳ייסון טייטום', 'טייטום'],
+  ['Jaylen Brown', 'brown', 'jaylen', 'jalen brown', 'jb', 'בראון'],
+  ['Jalen Brunson', 'brunson', 'jaylen brunson', 'ברונסון'],
+  ['Cade Cunningham', 'cade', 'cunningham', 'קייד'],
+  ['Donovan Mitchell', 'donovan', 'mitchell', 'spida', 'דונובן', 'מיטשל'],
+  ['Giannis Antetokounmpo', 'giannis', 'greek freak', 'antetokounmpo', 'יאניס', 'אנטטוקומפו'],
+  ['Tyrese Haliburton', 'haliburton', 'tyrese', 'hali', 'האליברטון'],
+  ['Pascal Siakam', 'siakam', 'pascal'],
+  ['Trae Young', 'trae', 'trae young'],
+];
+const MVP_ALIAS_TO_CANON = (() => {
+  const m = new Map();
+  for (const [canon, ...aliases] of MVP_GROUPS) {
+    m.set(canon.toLowerCase(), canon);
+    for (const a of aliases) m.set(a.toLowerCase(), canon);
+  }
+  return m;
+})();
+function canonicalMVP(name) {
+  if (!name) return null;
+  return MVP_ALIAS_TO_CANON.get(name.trim().toLowerCase()) || null;
+}
+function mvpMatches(prediction, actual) {
+  if (!prediction || !actual) return false;
+  const a = prediction.trim().toLowerCase();
+  const b = actual.trim().toLowerCase();
+  if (a === b) return true;
+  const ca = canonicalMVP(prediction);
+  const cb = canonicalMVP(actual);
+  return !!(ca && cb && ca === cb);
+}
+
 const FIRST_ROUND_CFG = [
   {top:'thunder',   bottomSeed:8},
   {top:'lakers',    bottom:'rockets'},
@@ -222,6 +265,26 @@ function maxInProgressSeriesPts(r, si, prediction, results) {
   return Math.max(scenA, scenB);
 }
 
+// MVP picks whose teams are already eliminated — excluded from max-score projection.
+// Listed by canonical name; user-typed variants resolve via canonicalMVP() aliases.
+const ELIMINATED_MVP = {
+  cfMVP: {
+    west: new Set(['Nikola Jokic']),
+    east: new Set(['Jaylen Brown', 'Cade Cunningham', 'Jayson Tatum']),
+  },
+  finalsMVP: new Set(['Nikola Jokic']),
+};
+
+function isEliminatedMvp(category, conf, pick) {
+  if (!pick) return false;
+  const canon = canonicalMVP(pick);
+  const raw = pick.trim();
+  const set = category === 'finalsMVP' ? ELIMINATED_MVP.finalsMVP : ELIMINATED_MVP.cfMVP[conf];
+  if (canon && set.has(canon)) return true;
+  for (const v of set) if (v.toLowerCase() === raw.toLowerCase()) return true;
+  return false;
+}
+
 function calculateMaxScore(prediction, results) {
   if (!results) return 0;
   let score = calculateScore(prediction, results);
@@ -245,10 +308,11 @@ function calculateMaxScore(prediction, results) {
   if (!af?.w && pf?.w && !isTeamEliminated(pf.w, 3, 0, results)) score += 12;
 
   ['west', 'east'].forEach(conf => {
-    if (!results.cfMVP?.[conf] && prediction.cfMVP?.[conf]) score += 3;
+    const pick = prediction.cfMVP?.[conf];
+    if (!results.cfMVP?.[conf] && pick && !isEliminatedMvp('cfMVP', conf, pick)) score += 3;
   });
 
-  if (!results.mvp && prediction.finalsMVP) score += 4;
+  if (!results.mvp && prediction.finalsMVP && !isEliminatedMvp('finalsMVP', null, prediction.finalsMVP)) score += 4;
 
   ['west', 'east'].forEach(conf => {
     ['78', '910', 'final'].forEach(game => {
@@ -325,14 +389,10 @@ function calculateScore(prediction, results) {
   if (actualFinals?.w && predFinals?.w === actualFinals.w) score += 12;
 
   ['west', 'east'].forEach(conf => {
-    const pred   = prediction.cfMVP?.[conf];
-    const actual = results.cfMVP?.[conf];
-    if (pred && actual && pred.trim().toLowerCase() === actual.trim().toLowerCase()) score += 3;
+    if (mvpMatches(prediction.cfMVP?.[conf], results.cfMVP?.[conf])) score += 3;
   });
 
-  if (results.mvp && prediction.finalsMVP) {
-    if (prediction.finalsMVP.trim().toLowerCase() === results.mvp.trim().toLowerCase()) score += 4;
-  }
+  if (mvpMatches(prediction.finalsMVP, results.mvp)) score += 4;
 
   return score;
 }
@@ -446,21 +506,14 @@ app.get('/api/stats', async (req, res) => {
   );
 
   function tallyMVP(arr) {
-    const out = {};
+    const counts = {};
     arr.forEach(v => {
       if (!v?.trim()) return;
-      const k = v.trim().toLowerCase();
-      out[k] = (out[k] || 0) + 1;
+      const canon = canonicalMVP(v);
+      const label = canon || v.trim();
+      counts[label] = (counts[label] || 0) + 1;
     });
-    const display = {};
-    arr.forEach(v => {
-      if (!v?.trim()) return;
-      const k = v.trim().toLowerCase();
-      if (!display[k]) display[k] = v.trim();
-    });
-    const result = {};
-    Object.keys(out).forEach(k => { result[display[k]] = out[k]; });
-    return result;
+    return counts;
   }
 
   const mvp   = tallyMVP(predictions.map(p => p.finalsMVP || null));

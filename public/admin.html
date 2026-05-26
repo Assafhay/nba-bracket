@@ -239,6 +239,50 @@ const PI_TEAMS = {
 
 let adminKey = new URLSearchParams(window.location.search).get('key') || '';
 let allPredictions = [];
+
+// Canonical MVP candidates with aliases (English nicknames, full names, Hebrew variants).
+// First item per group is the canonical display name.
+const MVP_GROUPS = [
+  ['Shai Gilgeous-Alexander', 'shai', 'sga', 'gilgeous-alexander', 'gilgeous alexander', 'shai gilgeous alexander', 'שיי', 'שאי'],
+  ['Nikola Jokic', 'joker', 'jokic', 'the joker', 'nikola jokić', 'יוקיץ׳', 'יוקיץ', 'ג׳וקר', "ג'וקר"],
+  ['Victor Wembanyama', 'wemby', 'wembanyama', 'victor', 'wemb', 'וומבי', 'ויקטור'],
+  ['Luka Doncic', 'luka', 'doncic', 'dončić', 'לוקה', 'דונצ׳יץ׳'],
+  ['Anthony Edwards', 'ant', 'edwards', 'anthony', 'אדוארדס'],
+  ['Stephen Curry', 'curry', 'steph', 'steph curry', 'קרי'],
+  ['LeBron James', 'lebron', 'bron', 'king james', 'לברון'],
+  ['Kevin Durant', 'kd', 'durant', 'kevin'],
+  ['Jayson Tatum', 'tatum', "ג'ייסון טייטום", 'ג׳ייסון טייטום', 'טייטום'],
+  ['Jaylen Brown', 'brown', 'jaylen', 'jalen brown', 'jb', 'בראון'],
+  ['Jalen Brunson', 'brunson', 'jaylen brunson', 'ברונסון'],
+  ['Cade Cunningham', 'cade', 'cunningham', 'קייד'],
+  ['Donovan Mitchell', 'donovan', 'mitchell', 'spida', 'דונובן', 'מיטשל'],
+  ['Giannis Antetokounmpo', 'giannis', 'greek freak', 'antetokounmpo', 'יאניס', 'אנטטוקומפו'],
+  ['Tyrese Haliburton', 'haliburton', 'tyrese', 'hali', 'האליברטון'],
+  ['Pascal Siakam', 'siakam', 'pascal'],
+  ['Trae Young', 'trae', 'trae young'],
+];
+const _MVP_ALIAS_TO_CANON = (() => {
+  const m = new Map();
+  for (const [canon, ...aliases] of MVP_GROUPS) {
+    m.set(canon.toLowerCase(), canon);
+    for (const a of aliases) m.set(a.toLowerCase(), canon);
+  }
+  return m;
+})();
+function canonicalMVP(name) {
+  if (!name) return null;
+  const k = name.trim().toLowerCase();
+  return _MVP_ALIAS_TO_CANON.get(k) || null;
+}
+function mvpMatches(prediction, actual) {
+  if (!prediction || !actual) return false;
+  const a = prediction.trim().toLowerCase();
+  const b = actual.trim().toLowerCase();
+  if (a === b) return true;
+  const ca = canonicalMVP(prediction);
+  const cb = canonicalMVP(actual);
+  return !!(ca && cb && ca === cb);
+}
 function emptySlot() { return {w:null, s:null, progress:{top:0, bottom:0}}; }
 function emptyResults() {
   return {
@@ -421,14 +465,10 @@ function calcScore(prediction) {
   if (af?.w && pf?.w === af.w) score += 12;
   // CF MVP: 3pts each
   ['west','east'].forEach(conf => {
-    const pred   = prediction.cfMVP?.[conf];
-    const actual = results.cfMVP?.[conf];
-    if (pred && actual && pred.trim().toLowerCase() === actual.trim().toLowerCase()) score += 3;
+    if (mvpMatches(prediction.cfMVP?.[conf], results.cfMVP?.[conf])) score += 3;
   });
   // Finals MVP: 4pts
-  if (results.mvp && prediction.finalsMVP) {
-    if (prediction.finalsMVP.trim().toLowerCase() === results.mvp.trim().toLowerCase()) score += 4;
-  }
+  if (mvpMatches(prediction.finalsMVP, results.mvp)) score += 4;
   return score;
 }
 
@@ -702,7 +742,7 @@ function renderEntries() {
     ['west','east'].forEach(conf => {
       const pick = p.cfMVP?.[conf];
       const actual = results.cfMVP?.[conf];
-      const correct = actual && pick && pick.trim().toLowerCase() === actual.trim().toLowerCase();
+      const correct = mvpMatches(pick, actual);
       const cls = pick ? (actual ? (correct ? 'pick-correct' : 'pick-wrong') : 'pick-winner') : 'pick-tbd';
       const badge = correct ? '<span class="pts-badge">3pt</span>' : '';
       body += `<div class="pick-row"><span>${conf==='west'?'West':'East'} CF MVP</span><span style="display:flex;align-items:center;gap:4px" class="${cls}">${esc(pick||'—')}${badge}</span></div>`;
@@ -710,8 +750,7 @@ function renderEntries() {
 
     // Finals MVP
     body += `<div class="section-label">Finals MVP</div>`;
-    const mvpCorrect = results.mvp && p.finalsMVP &&
-      p.finalsMVP.trim().toLowerCase() === results.mvp.trim().toLowerCase();
+    const mvpCorrect = mvpMatches(p.finalsMVP, results.mvp);
     const mvpCls = p.finalsMVP ? (results.mvp ? (mvpCorrect ? 'pick-correct' : 'pick-wrong') : 'pick-winner') : 'pick-tbd';
     const mvpBadge = mvpCorrect ? '<span class="pts-badge">4pt</span>' : '';
     body += `<div class="pick-row"><span>Prediction</span><span style="display:flex;align-items:center;gap:4px" class="${mvpCls}">${esc(p.finalsMVP||'—')}${mvpBadge}</span></div>`;
@@ -849,23 +888,46 @@ function renderResultsForm() {
     }
   }
 
+  // Group user picks by canonical MVP; unmapped picks become their own group keyed by lowercased text.
+  function groupMvpPicks(rawPicks) {
+    const groups = new Map(); // key -> { label, count, raw:Set }
+    for (const raw of rawPicks) {
+      const canon = canonicalMVP(raw);
+      const key = canon ? canon : raw.trim().toLowerCase();
+      const label = canon || raw.trim();
+      if (!groups.has(key)) groups.set(key, { label, count: 0, mapped: !!canon, raw: new Set() });
+      const g = groups.get(key);
+      g.count += 1;
+      g.raw.add(raw.trim());
+    }
+    return [...groups.values()].sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+  }
+
+  function renderMvpButtons(actualValue, groups, onClickName, sectionLabel) {
+    let s = '<div class="result-matchup" style="flex-wrap:wrap;gap:8px">';
+    s += `<div class="result-label">${sectionLabel}</div><div class="result-winner-btns" style="flex-wrap:wrap">`;
+    if (groups.length) {
+      groups.forEach(g => {
+        const active = mvpMatches(actualValue, g.label) ? ' active' : '';
+        const variants = [...g.raw].filter(v => v.toLowerCase() !== g.label.toLowerCase()).join(', ');
+        const title = `${g.count} pick${g.count===1?'':'s'}${variants ? ' — ' + variants : ''}`;
+        const safe = g.label.replace(/'/g,"\\'");
+        const tag = g.mapped ? '' : ' style="opacity:.75;font-style:italic"';
+        s += `<button class="rw-btn${active}"${tag} title="${esc(title)}" onclick="${onClickName}('${safe}')">${esc(g.label)} <span style="opacity:.55;font-weight:600;margin-left:4px">×${g.count}</span></button>`;
+      });
+    } else {
+      s += `<span style="color:var(--dim);font-size:.82rem">No predictions submitted yet</span>`;
+    }
+    return s;
+  }
+
   // Conf. Finals MVP (West + East)
   ['west','east'].forEach(conf => {
-    const cfMVPPicks = [...new Set(
-      allPredictions.map(p => p.cfMVP?.[conf]?.trim()).filter(Boolean)
-    )].sort();
+    const rawPicks = allPredictions.map(p => p.cfMVP?.[conf]).filter(v => v && v.trim());
+    const groups = groupMvpPicks(rawPicks);
     const confLabel = conf === 'west' ? 'West' : 'East';
     html += resultsSection(`Conf. Finals MVP — ${confLabel}`, conf==='west'?'west':'east', () => {
-      let s = '<div class="result-matchup" style="flex-wrap:wrap;gap:8px">';
-      s += '<div class="result-label">Actual MVP</div><div class="result-winner-btns" style="flex-wrap:wrap">';
-      if (cfMVPPicks.length) {
-        cfMVPPicks.forEach(name => {
-          const active = results.cfMVP?.[conf]?.trim().toLowerCase() === name.toLowerCase() ? ' active' : '';
-          s += `<button class="rw-btn${active}" onclick="setCFMVP('${conf}','${name.replace(/'/g,"\\'")}')">${esc(name)}</button>`;
-        });
-      } else {
-        s += `<span style="color:var(--dim);font-size:.82rem">No CF MVP predictions submitted yet</span>`;
-      }
+      let s = renderMvpButtons(results.cfMVP?.[conf], groups, `setCFMVP.bind(null,'${conf}')`, 'Actual MVP');
       if (results.cfMVP?.[conf]) s += `<button class="rw-btn" style="font-size:.7rem;padding:4px 8px" onclick="setCFMVP('${conf}',null)">✕ Clear</button>`;
       s += '</div></div>';
       if (results.cfMVP?.[conf]) s += `<div style="padding:4px 16px 10px;font-size:.8rem;color:var(--green)">Selected: <strong>${esc(results.cfMVP[conf])}</strong></div>`;
@@ -874,20 +936,10 @@ function renderResultsForm() {
   });
 
   // Finals MVP
-  const mvpPicks = [...new Set(
-    allPredictions.map(p => p.finalsMVP?.trim()).filter(Boolean)
-  )].sort();
+  const finalsPicks = allPredictions.map(p => p.finalsMVP).filter(v => v && v.trim());
+  const finalsGroups = groupMvpPicks(finalsPicks);
   html += resultsSection('Finals MVP', 'finals', () => {
-    let s = '<div class="result-matchup" style="flex-wrap:wrap;gap:8px">';
-    s += '<div class="result-label">Actual MVP</div><div class="result-winner-btns" style="flex-wrap:wrap">';
-    if (mvpPicks.length) {
-      mvpPicks.forEach(name => {
-        const active = results.mvp?.trim().toLowerCase() === name.toLowerCase() ? ' active' : '';
-        s += `<button class="rw-btn${active}" onclick="setMVP('${name.replace(/'/g,"\\'")}')">${esc(name)}</button>`;
-      });
-    } else {
-      s += `<span style="color:var(--dim);font-size:.82rem">No MVP predictions submitted yet</span>`;
-    }
+    let s = renderMvpButtons(results.mvp, finalsGroups, 'setMVP', 'Actual MVP');
     if (results.mvp) s += `<button class="rw-btn" style="font-size:.7rem;padding:4px 8px" onclick="setMVP(null)">✕ Clear</button>`;
     s += '</div></div>';
     if (results.mvp) s += `<div style="padding:4px 16px 10px;font-size:.8rem;color:var(--green)">Selected: <strong>${esc(results.mvp)}</strong></div>`;

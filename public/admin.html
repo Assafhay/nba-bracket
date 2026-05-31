@@ -406,6 +406,7 @@ async function fetchResults() {
         // Merge saved data, preserving the properly-sized arrays
         if (d.playIn) results.playIn = d.playIn;
         if (d.mvp)    results.mvp = d.mvp;
+        if (d.cfMVP)  results.cfMVP = d.cfMVP;
         d.bracket.forEach((round, r2) => {
           round.forEach((game, si) => {
             if (results.bracket[r2] && results.bracket[r2][si]) {
